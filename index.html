@@ -81,6 +81,7 @@
   <button id="mContinue" class="big">▶ Continuar</button>
   <button id="mNew">Novo jogo</button>
   <button id="mSound"></button>
+  <button id="mVibe"></button>
   <button id="mHelp">❓ Como jogar</button>
   <p id="help" hidden>Arraste as peças para o tabuleiro. Encha uma linha ou coluna e ela some! Apague outra em até 3 jogadas para fazer combo e ganhar mais pontos.</p>
 </div>
@@ -195,7 +196,7 @@ function endDrag() {
   if (x < 0) { drawTray(); return; }
   p.cells.forEach(([cx, cy]) => board[(y + cy) * N + x + cx] = p.color);
   score += p.cells.length; tray[i] = null;
-  drawBoard(); beep(330, .08);
+  drawBoard(); beep(330, .08); vibrate(15);
   clearLines(x, y);
 }
 addEventListener("pointermove", moveDrag, { passive: false });
@@ -219,7 +220,7 @@ function clearLines(px, py) {
     combo = combo + 1; miss = 0; // combo goes on if this clear came within 3 moves of the last one
     stats.lines = (stats.lines || 0) + n; stats.combo = Math.max(stats.combo || 0, combo);
     const pts = 10 * n * n * combo; score += pts;
-    burst(gone);
+    burst(gone); vibrate([40, 60, 40]);
     gone.forEach(k => cells[k].classList.add("clearing"));
     [523, 659, 784].slice(0, Math.min(n, 3)).forEach((f, k) => setTimeout(() => beep(f, .15), k * 90));
     pop("+" + pts, combo > 1 ? "Combo x" + combo + "!" : "");
@@ -275,14 +276,39 @@ function tick() {
 }
 
 // ---- soft sound (iOS needs a touch before audio can start) ----
-function unlockAudio() { if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } if (audio && audio.state === "suspended") audio.resume(); }
+// "playback" makes iOS play even with the silent switch on (Safari 16.4+)
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) {
+    try {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0); // iOS unlock
+    } catch (_) {}
+  }
+  if (audio && audio.state !== "running") audio.resume(); // "suspended" or iOS "interrupted"
+}
+addEventListener("touchend", unlockAudio);
+addEventListener("click", unlockAudio);
 function beep(f, d) {
   if (!soundOn || !audio) return;
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-  o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
+  o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .12);
 }
-function drawSound() { $("sound").textContent = soundOn ? "🔊" : "🔇"; $("mSound").textContent = soundOn ? "🔊 Som: ligado" : "🔇 Som: desligado"; }
+function drawSound() {
+  $("sound").textContent = soundOn ? "🔊" : "🔇"; $("mSound").textContent = soundOn ? "🔊 Som: ligado" : "🔇 Som: desligado";
+  $("mVibe").textContent = vibeOn ? "📳 Vibrar: ligado" : "📴 Vibrar: desligado";
+}
+// ---- vibration: Android has navigator.vibrate; iPhone (iOS 18+) gives a light tap when a switch checkbox is toggled ----
+let vibeOn = localStorage.vibe !== "off";
+function vibrate(ms) {
+  if (!vibeOn) return;
+  if (navigator.vibrate) { navigator.vibrate(ms); return; }
+  const l = document.createElement("label"), i = document.createElement("input");
+  i.type = "checkbox"; i.setAttribute("switch", ""); l.appendChild(i); l.style.display = "none";
+  document.head.appendChild(l); l.click(); l.remove();
+}
+$("mVibe").onclick = () => { vibeOn = !vibeOn; localStorage.vibe = vibeOn ? "on" : "off"; drawSound(); vibrate(30); };
 $("sound").onclick = $("mSound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
 
 const playable = () => score > 0 && tray.some(p => p && fitsAnywhere(p));
@@ -307,6 +333,16 @@ size(); drawBoard(); drawScore(); drawSound();
 showMenu();
 addEventListener("resize", size);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+
+// iOS keeps home-screen apps alive in the background: when the app comes back, reload if a new version was published
+const page = () => fetch(location.pathname, { cache: "no-store" }).then(r => r.ok ? r.text() : null).catch(() => null);
+let loaded = page();
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || drag) return;
+  const [was, now] = [await loaded, await page()];
+  if (!now) return;
+  if (was && now !== was) location.reload(); else loaded = Promise.resolve(now);
+});
 </script>
 </body>
 </html>
