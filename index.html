@@ -196,7 +196,7 @@ function endDrag() {
   if (x < 0) { drawTray(); return; }
   p.cells.forEach(([cx, cy]) => board[(y + cy) * N + x + cx] = p.color);
   score += p.cells.length; tray[i] = null;
-  drawBoard(); beep(330, .08); vibrate(15);
+  drawBoard(); beep(330, .08); vibrate(50);
   clearLines(x, y);
 }
 addEventListener("pointermove", moveDrag, { passive: false });
@@ -220,7 +220,7 @@ function clearLines(px, py) {
     combo = combo + 1; miss = 0; // combo goes on if this clear came within 3 moves of the last one
     stats.lines = (stats.lines || 0) + n; stats.combo = Math.max(stats.combo || 0, combo);
     const pts = 10 * n * n * combo; score += pts;
-    burst(gone); vibrate([40, 60, 40]);
+    burst(gone); vibrate([120, 80, 120]);
     gone.forEach(k => cells[k].classList.add("clearing"));
     [523, 659, 784].slice(0, Math.min(n, 3)).forEach((f, k) => setTimeout(() => beep(f, .15), k * 90));
     pop("+" + pts, combo > 1 ? "Combo x" + combo + "!" : "");
@@ -308,7 +308,7 @@ function vibrate(ms) {
   i.type = "checkbox"; i.setAttribute("switch", ""); l.appendChild(i); l.style.display = "none";
   document.head.appendChild(l); l.click(); l.remove();
 }
-$("mVibe").onclick = () => { vibeOn = !vibeOn; localStorage.vibe = vibeOn ? "on" : "off"; drawSound(); vibrate(30); };
+$("mVibe").onclick = () => { vibeOn = !vibeOn; localStorage.vibe = vibeOn ? "on" : "off"; drawSound(); vibrate(200); };
 $("sound").onclick = $("mSound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
 
 const playable = () => score > 0 && tray.some(p => p && fitsAnywhere(p));
