@@ -40,8 +40,8 @@
   .piece.nofit { opacity: .35; }
   #ghost { will-change: transform; position: fixed; left: 0; top: 0; display: grid; gap: 3px; pointer-events: none; z-index: 5; }
   .c0 { background: transparent !important; }
-  .c1 { background: #ff8a80; } .c2 { background: #ffd166; } .c3 { background: #7bd389; }
-  .c4 { background: #6ec6ff; } .c5 { background: #b39ddb; } .c6 { background: #ffab91; } .c7 { background: #80deea; }
+  .c1 { background: var(--c1, #ff8a80); } .c2 { background: var(--c2, #ffd166); } .c3 { background: var(--c3, #7bd389); }
+  .c4 { background: var(--c4, #6ec6ff); } .c5 { background: var(--c5, #b39ddb); } .c6 { background: var(--c6, #ffab91); } .c7 { background: var(--c7, #80deea); }
   #over { position: fixed; inset: 0; background: rgba(18,26,48,.85); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; z-index: 10; }
   #over.show { display: flex; }
   #over h2 { margin: 0; font-size: 30px; }
@@ -152,18 +152,18 @@ function drawTray() {
 }
 // ---- scenery: background and colors change as the score of the current game grows ----
 const THEMES = [
-  { at: 0, name: "Noite 🌙", bg: "#1b2440", board: "#121a30", cell: "#222c4c", btn: "#2c3760" },
-  { at: 300, name: "Oceano 🌊", bg: "#0f3b4c", board: "#0a2833", cell: "#14495c", btn: "#1d5a70",
+  { at: 0, name: "Noite 🌙", p: ["#ff8a80", "#ffd166", "#7bd389", "#6ec6ff", "#b39ddb", "#ffab91", "#80deea"], bg: "#1b2440", board: "#121a30", cell: "#222c4c", btn: "#2c3760" },
+  { at: 300, name: "Oceano 🌊", p: ["#4dd0e1", "#80cbc4", "#b2ebf2", "#64b5f6", "#ffe082", "#f48fb1", "#a5d6a7"], bg: "#0f3b4c", board: "#0a2833", cell: "#14495c", btn: "#1d5a70",
     pat: "radial-gradient(circle at 20% 30%, rgba(255,255,255,.07) 0 18px, transparent 19px), radial-gradient(circle at 80% 70%, rgba(255,255,255,.06) 0 28px, transparent 29px), radial-gradient(circle at 60% 12%, rgba(255,255,255,.05) 0 10px, transparent 11px)", size: "220px 260px" },
-  { at: 800, name: "Floresta 🌳", bg: "#1d3b2a", board: "#13281c", cell: "#244a35", btn: "#2d5a41",
+  { at: 800, name: "Floresta 🌳", p: ["#aed581", "#dce775", "#81c784", "#ffcc80", "#fff59d", "#ffab91", "#80cbc4"], bg: "#1d3b2a", board: "#13281c", cell: "#244a35", btn: "#2d5a41",
     pat: "repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 14px, transparent 14px 28px)" },
-  { at: 1500, name: "Pôr do sol 🌅", bg: "#4a2545", board: "#2e1730", cell: "#5a2f55", btn: "#6b3a63",
+  { at: 1500, name: "Pôr do sol 🌅", p: ["#ffb74d", "#ff8a65", "#f06292", "#ffd54f", "#ce93d8", "#ffcc80", "#f8bbd0"], bg: "#4a2545", board: "#2e1730", cell: "#5a2f55", btn: "#6b3a63",
     pat: "linear-gradient(180deg, #3a2160 0%, #7a3b55 60%, #b0573f 100%)" },
-  { at: 2500, name: "Espaço 🚀", bg: "#0b0d1a", board: "#05060d", cell: "#171a2e", btn: "#22263f",
+  { at: 2500, name: "Espaço 🚀", p: ["#e1f5fe", "#b388ff", "#82b1ff", "#84ffff", "#ff80ab", "#ffff8d", "#b9f6ca"], bg: "#0b0d1a", board: "#05060d", cell: "#171a2e", btn: "#22263f",
     pat: "radial-gradient(rgba(255,255,255,.55) 1px, transparent 1.6px), radial-gradient(rgba(255,255,255,.3) 1px, transparent 1.6px)", size: "60px 60px, 37px 37px", pos: "0 0, 18px 25px" },
-  { at: 4000, name: "Doce 🍬", bg: "#4a1f3d", board: "#2f1227", cell: "#5c2a4d", btn: "#6e335c",
+  { at: 4000, name: "Doce 🍬", p: ["#f8bbd0", "#fff59d", "#b2dfdb", "#e1bee7", "#ffccbc", "#c5e1a5", "#b3e5fc"], bg: "#4a1f3d", board: "#2f1227", cell: "#5c2a4d", btn: "#6e335c",
     pat: "radial-gradient(rgba(255,255,255,.07) 6px, transparent 7px)", size: "40px 40px" },
-  { at: 6000, name: "Arco-íris 🌈", bg: "#26254a", board: "#17162f", cell: "#33325e", btn: "#3f3d70",
+  { at: 6000, name: "Arco-íris 🌈", p: ["#ff5252", "#ffab40", "#ffee58", "#69f0ae", "#40c4ff", "#b388ff", "#ff4081"], bg: "#26254a", board: "#17162f", cell: "#33325e", btn: "#3f3d70",
     pat: "linear-gradient(135deg, rgba(255,138,128,.18), rgba(255,209,102,.18), rgba(123,211,137,.18), rgba(110,198,255,.18), rgba(179,157,219,.18))" },
 ];
 let theme = null;
@@ -172,6 +172,7 @@ function applyTheme(announce) {
   if (t === theme) return;
   const css = document.documentElement.style;
   css.setProperty("--bg", t.bg); css.setProperty("--boardbg", t.board); css.setProperty("--cell", t.cell); css.setProperty("--btn", t.btn);
+  t.p.forEach((c, k) => css.setProperty("--c" + (k + 1), c)); // pieces change tones too
   css.setProperty("--pat", t.pat || "none"); css.setProperty("--size", t.size || "auto"); css.setProperty("--pos", t.pos || "0 0");
   document.querySelector('meta[name="theme-color"]').content = t.bg;
   if (announce && theme && t.at > theme.at) toast("Novo cenário: " + t.name);
@@ -296,11 +297,10 @@ function pop(text, sub) {
 
 // ---- fireworks: colored sparks fly out of every cleared cell ----
 const fx = $("fx"), ctx = fx.getContext("2d");
-const COLORS = [, "#ff8a80", "#ffd166", "#7bd389", "#6ec6ff", "#b39ddb", "#ffab91", "#80deea"];
 let sparks = [];
 function burst(keys) {
   keys.forEach(k => {
-    const r = cells[k].getBoundingClientRect(), col = COLORS[board[k]] || "#fff";
+    const r = cells[k].getBoundingClientRect(), col = theme.p[board[k] - 1] || "#fff";
     for (let i = 0; i < 7; i++) {
       const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 5;
       sparks.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2.5, life: 1, col, s: 3 + Math.random() * 3 });
