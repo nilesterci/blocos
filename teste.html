@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de vibração</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #1b2440; color: #eef1fb; padding: 20px; font-size: 18px; }
+  button { font-size: 24px; padding: 20px; width: 100%; border: 0; border-radius: 14px; background: #7bd389; margin: 10px 0; }
+  pre { white-space: pre-wrap; background: #121a30; padding: 12px; border-radius: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<h2>Teste de vibração</h2>
+<button id="b1">Vibrar 1 segundo</button>
+<button id="b2">Vibrar padrão (3x)</button>
+<pre id="out"></pre>
+<script>
+const out = document.getElementById("out");
+const log = t => out.textContent += t + "\n";
+log("Navegador: " + navigator.userAgent);
+log("Tem vibrate: " + ("vibrate" in navigator));
+log("Instalado como app: " + matchMedia("(display-mode: standalone)").matches);
+const go = p => { let r; try { r = navigator.vibrate(p); } catch (e) { r = "erro: " + e.message; } log("vibrate(" + JSON.stringify(p) + ") → " + r); };
+document.getElementById("b1").onclick = () => go(1000);
+document.getElementById("b2").onclick = () => go([300, 200, 300, 200, 300]);
+</script>
+</body>
+</html>
