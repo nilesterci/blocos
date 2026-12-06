@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jogos">
+<meta name="theme-color" content="#20163a">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="manifest" href="../manifest.json">
+<title>Palavra Secreta</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: #20163a; color: #f3eefc; font-family: -apple-system, system-ui, "Segoe UI", sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px); }
+  main { max-width: 480px; margin: 0 auto; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  h1 { font-size: 26px; margin: 0; }
+  h2 { font-size: 24px; margin: 18px 0 10px; text-align: center; }
+  p { font-size: 18px; line-height: 1.4; text-align: center; margin: 8px 0; }
+  button { font: inherit; border: 0; color: #fff; background: #3b2c66; border-radius: 16px; min-height: 52px; padding: 0 18px; font-size: 18px; font-weight: 700; cursor: pointer; }
+  button.main { width: 100%; background: #ff6f59; min-height: 62px; font-size: 22px; margin-top: 14px; }
+  button.sm { min-height: 44px; font-size: 16px; padding: 0 14px; }
+  button:disabled { opacity: .4; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid button.on { background: #ffb547; color: #2a1800; }
+  .row { display: flex; gap: 8px; margin: 8px 0; }
+  .row input { flex: 1; min-width: 0; font: inherit; font-size: 18px; border: 0; border-radius: 14px; padding: 0 14px; height: 52px; background: #2c2150; color: #fff; }
+  .card { background: #2c2150; border-radius: 22px; padding: 26px 18px; margin: 14px 0; text-align: center; }
+  .word { font-size: 42px; font-weight: 900; margin: 10px 0; color: #ffb547; }
+  .out { font-size: 34px; font-weight: 900; color: #ff6f59; margin: 10px 0; }
+  .who { font-size: 30px; font-weight: 800; color: #ffb547; }
+  .q { font-size: 24px; font-weight: 700; margin: 14px 0; }
+  .lbl { font-size: 14px; text-transform: uppercase; letter-spacing: .1em; opacity: .7; }
+  table { width: 100%; border-collapse: collapse; font-size: 19px; }
+  td { padding: 10px 6px; border-bottom: 1px solid #3b2c66; } td:last-child { text-align: right; font-weight: 800; }
+  .muted { opacity: .7; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><button class="sm" id="home">🎮</button><h1>🕵️ Palavra Secreta</h1><span style="width:44px"></span></div>
+  <div id="app"></div>
+</main>
+<script>
+{
+const CATS = {
+  "Animais": ["Cachorro", "Gato", "Elefante", "Girafa", "Leão", "Macaco", "Tubarão", "Pinguim", "Cavalo", "Galinha", "Cobra", "Tartaruga", "Coelho", "Vaca", "Jacaré", "Papagaio"],
+  "Comidas": ["Pizza", "Brigadeiro", "Feijoada", "Pastel", "Sorvete", "Hambúrguer", "Pipoca", "Coxinha", "Lasanha", "Pão de queijo", "Churrasco", "Banana", "Bolo", "Macarrão", "Açaí", "Ovo frito"],
+  "Lugares": ["Praia", "Escola", "Hospital", "Shopping", "Cinema", "Aeroporto", "Igreja", "Fazenda", "Padaria", "Zoológico", "Parque", "Biblioteca", "Supermercado", "Academia", "Piscina", "Estádio"],
+  "Profissões": ["Médico", "Professor", "Bombeiro", "Policial", "Cozinheiro", "Dentista", "Motorista", "Pedreiro", "Piloto", "Cabeleireiro", "Veterinário", "Carteiro", "Jogador", "Cantor", "Padeiro", "Astronauta"],
+  "Objetos": ["Geladeira", "Celular", "Guarda-chuva", "Escova de dente", "Travesseiro", "Relógio", "Tesoura", "Óculos", "Chave", "Vassoura", "Espelho", "Panela", "Controle remoto", "Mochila", "Lanterna", "Cadeira"],
+  "Esportes": ["Futebol", "Vôlei", "Basquete", "Natação", "Tênis", "Corrida", "Ciclismo", "Judô", "Surfe", "Skate", "Boxe", "Handebol", "Xadrez", "Ginástica", "Golfe", "Pingue-pongue"],
+  "Brinquedos": ["Boneca", "Bola", "Pipa", "Carrinho", "Quebra-cabeça", "Videogame", "Bicicleta", "Peão", "Ioiô", "Massinha", "Lego", "Patins", "Bambolê", "Dominó", "Ursinho", "Balanço"],
+  "Transportes": ["Avião", "Ônibus", "Bicicleta", "Navio", "Trem", "Moto", "Helicóptero", "Metrô", "Caminhão", "Barco", "Táxi", "Patinete", "Foguete", "Carroça", "Balão", "Ambulância"],
+};
+const QUESTIONS = [
+  "Você usaria isso numa festa?", "Isso cabe numa mochila?", "Você já viu isso de perto?", "Sua avó gostaria disso?",
+  "Qual cor vem na sua cabeça?", "Isso combina mais com o dia ou com a noite?", "Quanto você pagaria por isso?", "Isso faz barulho?",
+  "Dá pra encontrar isso na cidade?", "Que nota de 0 a 10 você dá pra isso?", "Isso é melhor no verão ou no inverno?", "Uma criança gostaria disso?",
+  "Onde você esperaria encontrar isso?", "Isso combina com a praia?", "Você conseguiria viver sem isso?", "Isso é perigoso?",
+  "Que som combina com isso?", "Isso é mais pesado que você?", "Você levaria isso numa viagem?", "Com que letra você descreveria isso?",
+  "Você já sonhou com isso?", "Isso é caro ou barato?", "Seu cachorro ia gostar disso?", "Isso é mais rápido ou mais devagar que você?",
+];
+const $ = id => document.getElementById(id), app = $("app");
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+let S;
+try { S = JSON.parse(localStorage.palavra || "null"); } catch (_) {}
+if (!S) S = { names: ["Jogador 1", "Jogador 2", "Jogador 3"], cat: "Tudo", score: {} };
+const save = () => { try { localStorage.palavra = JSON.stringify({ names: S.names, cat: S.cat, score: S.score }); } catch (_) {} };
+let R = null;   // current round: word, cat, out, reveal index, question pairs, votes
+
+function setup() {
+  const cats = ["Tudo", ...Object.keys(CATS)];
+  app.innerHTML = `<h2>Jogadores</h2><div id="names">${S.names.map((n, i) =>
+      `<div class="row"><input value="${esc(n)}" data-i="${i}" maxlength="14"><button class="sm" data-del="${i}" ${S.names.length <= 3 ? "disabled" : ""}>✕</button></div>`).join("")}</div>
+    <button class="sm" id="add" ${S.names.length >= 9 ? "disabled" : ""}>+ Jogador</button>
+    <h2>Categoria</h2><div class="grid">${cats.map(c => `<button class="${c === S.cat ? "on" : ""}" data-cat="${c}">${c === "Tudo" ? "🎲 Tudo misturado" : c}</button>`).join("")}</div>
+    <button class="main" id="go">Começar</button>
+    ${Object.keys(S.score).length ? `<button class="sm" id="zero" style="width:100%;margin-top:10px">Zerar placar</button>` : ""}`;
+  app.querySelectorAll("input").forEach(el => el.oninput = () => { S.names[el.dataset.i] = el.value; save(); });
+  app.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { S.names.splice(+b.dataset.del, 1); save(); setup(); });
+  app.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => { S.cat = b.dataset.cat; save(); setup(); });
+  $("add").onclick = () => { S.names.push("Jogador " + (S.names.length + 1)); save(); setup(); };
+  if ($("zero")) $("zero").onclick = () => { S.score = {}; save(); setup(); };
+  $("go").onclick = () => {
+    S.names = S.names.map((n, i) => n.trim() || "Jogador " + (i + 1));
+    if (new Set(S.names).size !== S.names.length) { alertBox("Cada jogador precisa de um nome diferente."); return; }
+    save(); newRound();
+  };
+}
+function alertBox(msg) { const p = document.createElement("p"); p.style.color = "#ff6f59"; p.textContent = msg; app.appendChild(p); }
+
+function newRound() {
+  const cat = S.cat === "Tudo" ? shuffle(Object.keys(CATS))[0] : S.cat;
+  const n = S.names.length, order = shuffle([...Array(n).keys()]);
+  // everyone asks once and answers once: a shuffled circle, each asks the next one
+  const pairs = order.map((a, i) => [a, order[(i + 1) % n], shuffle(QUESTIONS)[0]]);
+  R = { cat, word: shuffle(CATS[cat])[0], out: Math.floor(Math.random() * n), i: 0, pairs, q: 0, votes: [] };
+  passTo();
+}
+function passTo() {
+  if (R.i >= S.names.length) return questions();
+  const name = esc(S.names[R.i]);
+  app.innerHTML = `<div class="card"><p>Passe o celular para</p><div class="who">${name}</div><p class="muted">Só ${name} pode olhar a tela agora.</p></div>
+    <button class="main" id="show">Sou ${name}, mostrar</button>`;
+  $("show").onclick = () => {
+    const out = R.i === R.out;
+    app.innerHTML = `<div class="card"><div class="lbl">Categoria: ${R.cat}</div>${out
+      ? `<div class="out">Você está por fora 🤫</div><p>Você não sabe a palavra. Finja que sabe e descubra qual é pelas respostas dos outros!</p>`
+      : `<p>A palavra secreta é</p><div class="word">${esc(R.word)}</div><p class="muted">Um dos jogadores não sabe. Dê pistas sem entregar demais!</p>`}</div>
+      <button class="main" id="hide">Entendi, esconder</button>`;
+    $("hide").onclick = () => { R.i++; passTo(); };
+  };
+}
+function questions() {
+  if (R.q >= R.pairs.length) return voteStart();
+  const [a, b, q] = R.pairs[R.q];
+  app.innerHTML = `<h2>Perguntas ${R.q + 1} de ${R.pairs.length}</h2><div class="card"><div class="who">${esc(S.names[a])}</div><p>pergunta para</p><div class="who">${esc(S.names[b])}</div>
+    <div class="q">"${q}"</div><p class="muted">Pode usar essa pergunta ou inventar outra sobre a palavra.</p></div>
+    <button id="other" class="sm" style="width:100%">🔄 Outra pergunta</button>
+    <button class="main" id="nextQ">Próxima</button><button class="sm" id="toVote" style="width:100%;margin-top:10px">Ir direto para a votação</button>`;
+  $("other").onclick = () => { R.pairs[R.q][2] = shuffle(QUESTIONS.filter(x => x !== q))[0]; questions(); };
+  $("nextQ").onclick = () => { R.q++; questions(); };
+  $("toVote").onclick = voteStart;
+}
+function voteStart() { R.v = 0; R.votes = []; voteFor(); }
+function voteFor() {
+  if (R.v >= S.names.length) return result();
+  const name = esc(S.names[R.v]);
+  app.innerHTML = `<h2>Votação secreta</h2><div class="card"><p>Passe o celular para</p><div class="who">${name}</div><p>Quem você acha que está por fora?</p></div>
+    <div class="grid">${S.names.map((n, i) => i === R.v ? "" : `<button data-v="${i}">${esc(n)}</button>`).join("")}</div>`;
+  app.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { R.votes[R.v] = +b.dataset.v; R.v++; voteFor(); });
+}
+const add = (i, pts) => { const n = S.names[i]; S.score[n] = (S.score[n] || 0) + pts; };
+function result() {
+  const count = S.names.map((_, i) => R.votes.filter(v => v === i).length), top = Math.max(...count);
+  const caught = count[R.out] === top && count.filter(c => c === top).length === 1;   // a tie lets the outsider escape
+  const outName = esc(S.names[R.out]);
+  const tally = S.names.map((n, i) => `<tr><td>${esc(n)}${i === R.out ? " 🤫" : ""}</td><td>${count[i]} voto${count[i] === 1 ? "" : "s"}</td></tr>`).join("");
+  if (!caught) {
+    add(R.out, 3); save();
+    app.innerHTML = `<div class="card"><div class="lbl">Quem estava por fora</div><div class="who">${outName}</div><div class="out">Escapou! +3</div>
+      <p>A palavra era <b>${esc(R.word)}</b></p></div><table>${tally}</table><button class="main" id="board">Ver placar</button>`;
+    $("board").onclick = board; return;
+  }
+  R.votes.forEach((v, i) => { if (v === R.out) add(i, 1); }); save();
+  const opts = shuffle([R.word, ...shuffle(CATS[R.cat].filter(w => w !== R.word)).slice(0, 7)]);
+  app.innerHTML = `<div class="card"><div class="lbl">Descoberto!</div><div class="who">${outName}</div><p>Quem votou certo ganha +1.</p>
+    <p><b>${outName}</b>, adivinhe a palavra para ganhar +2:</p></div><div class="grid">${opts.map(w => `<button data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>
+    <table style="margin-top:14px">${tally}</table>`;
+  app.querySelectorAll("[data-w]").forEach(b => b.onclick = () => {
+    const ok = b.dataset.w === R.word; if (ok) { add(R.out, 2); save(); }
+    app.innerHTML = `<div class="card"><div class="${ok ? "word" : "out"}">${ok ? "Acertou! +2" : "Errou!"}</div><p>A palavra era <b>${esc(R.word)}</b></p></div>
+      <button class="main" id="board">Ver placar</button>`;
+    $("board").onclick = board;
+  });
+}
+function board() {
+  const rows = S.names.map(n => [n, S.score[n] || 0]).sort((a, b) => b[1] - a[1]);
+  app.innerHTML = `<h2>Placar</h2><table>${rows.map(([n, p], i) => `<tr><td>${i === 0 && p ? "🏆 " : ""}${esc(n)}</td><td>${p}</td></tr>`).join("")}</table>
+    <button class="main" id="again">Nova rodada</button><button class="sm" id="cfg" style="width:100%;margin-top:10px">Trocar jogadores ou categoria</button>`;
+  $("again").onclick = newRound; $("cfg").onclick = setup;
+}
+$("home").onclick = () => location.href = "../";
+setup();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js");
+}
+</script>
+</body>
+</html>
