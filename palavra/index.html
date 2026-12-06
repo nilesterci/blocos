@@ -40,6 +40,8 @@
   .grid button:nth-child(6n+1) { background: var(--cyan); } .grid button:nth-child(6n+2) { background: var(--lime); }
   .grid button:nth-child(6n+3) { background: var(--orange); } .grid button:nth-child(6n+4) { background: var(--yellow); }
   .grid button:nth-child(6n+5) { background: #ff5fd2; } .grid button:nth-child(6n+6) { background: #4dff9e; }
+  .grid button.cat { min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px; }
+  .grid button.cat i { font-style: normal; font-size: 46px; line-height: 1; filter: drop-shadow(3px 3px 0 var(--ink)); }
   .grid button.on { background: var(--pink) !important; color: #fff; text-shadow: 2px 2px 0 var(--ink); transform: rotate(-2deg) scale(1.04); }
   .row { display: flex; gap: 8px; margin: 10px 0; }
   .row input { flex: 1; min-width: 0; font: 800 19px Rubik, sans-serif; border: 3px solid var(--ink); border-radius: 12px; padding: 0 14px; height: 54px;
@@ -83,6 +85,8 @@ const CATS = {
   "Natureza": ["Sol", "Lua", "Estrela", "Nuvem", "Chuva", "Arco-íris", "Vento", "Raio", "Trovão", "Neve", "Rio", "Mar", "Lago", "Montanha", "Vulcão", "Árvore", "Flor", "Grama", "Folha", "Pedra", "Areia", "Cachoeira", "Caverna", "Ilha", "Floresta", "Deserto", "Onda", "Furacão", "Terremoto", "Geada", "Neblina", "Orvalho", "Cometa", "Planeta", "Galáxia", "Eclipse", "Aurora", "Pôr do sol", "Tempestade", "Granizo", "Lama", "Gelo", "Fogo", "Cacto", "Coqueiro", "Girassol", "Rosa", "Cogumelo", "Musgo", "Semente"],
   "Instrumentos": ["Violão", "Guitarra", "Piano", "Bateria", "Flauta", "Violino", "Saxofone", "Trompete", "Pandeiro", "Cavaquinho", "Sanfona", "Teclado", "Baixo", "Harpa", "Gaita", "Triângulo", "Tambor", "Xilofone", "Clarinete", "Trombone", "Ukulele", "Berimbau", "Cuíca", "Tamborim", "Atabaque", "Agogô", "Chocalho", "Violoncelo", "Órgão", "Banjo", "Bandolim", "Viola caipira", "Surdo", "Reco-reco", "Castanhola", "Maracá", "Prato de bateria", "Tuba", "Oboé", "Gongo"],
 };
+const ICONS = { "Tudo": "🎲", "Animais": "🦁", "Comidas": "🍕", "Frutas": "🍉", "Lugares": "🏰", "Profissões": "👩‍🚒", "Objetos": "⏰",
+  "Esportes": "⚽", "Brincadeiras": "🪁", "Transportes": "🚀", "Roupas": "👕", "Natureza": "🌋", "Instrumentos": "🎸" };
 const QUESTIONS = [
   "Você usaria isso numa festa?", "Isso cabe numa mochila?", "Você já viu isso de perto?", "Sua avó gostaria disso?",
   "Qual cor vem na sua cabeça?", "Isso combina mais com o dia ou com a noite?", "Quanto você pagaria por isso?", "Isso faz barulho?",
@@ -106,7 +110,7 @@ function setup() {
   app.innerHTML = `<h2>Jogadores</h2><div id="names">${S.names.map((n, i) =>
       `<div class="row"><input value="${esc(n)}" data-i="${i}" maxlength="14"><button class="sm" data-del="${i}" ${S.names.length <= 3 ? "disabled" : ""}>✕</button></div>`).join("")}</div>
     <button class="sm" id="add" ${S.names.length >= 9 ? "disabled" : ""}>+ Jogador</button>
-    <h2>Categoria</h2><div class="grid">${cats.map(c => `<button class="${c === S.cat ? "on" : ""}" data-cat="${c}">${c === "Tudo" ? "🎲 Tudo misturado" : c}</button>`).join("")}</div>
+    <h2>Categoria</h2><div class="grid">${cats.map(c => `<button class="cat ${c === S.cat ? "on" : ""}" data-cat="${c}"><i>${ICONS[c]}</i>${c === "Tudo" ? "Tudo misturado" : c}</button>`).join("")}</div>
     <button class="main" id="go">Começar</button>
     ${Object.keys(S.score).length ? `<button class="sm" id="zero" style="width:100%;margin-top:10px">Zerar placar</button>` : ""}`;
   app.querySelectorAll("input").forEach(el => el.oninput = () => { S.names[el.dataset.i] = el.value; save(); });
@@ -137,7 +141,7 @@ function passTo() {
     <button class="main" id="show">Sou ${name}, mostrar</button>`;
   $("show").onclick = () => {
     const out = R.i === R.out;
-    app.innerHTML = `<div class="card"><div class="lbl">Categoria: ${R.cat}</div>${out
+    app.innerHTML = `<div class="card"><div class="lbl">${ICONS[R.cat]} ${R.cat}</div>${out
       ? `<div class="out">Você está por fora 🤫</div><p>Você não sabe a palavra. Finja que sabe e descubra qual é pelas respostas dos outros!</p>`
       : `<p>A palavra secreta é</p><div class="word">${esc(R.word)}</div><p class="muted">Um dos jogadores não sabe. Dê pistas sem entregar demais!</p>`}</div>
       <button class="main" id="hide">Entendi, esconder</button>`;
