@@ -4,7 +4,8 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(e.request, { cache: "no-cache" }).then( // no-cache: revalidate, so GitHub's 10-min HTTP cache can't serve an old versionr => { const c = r.clone(); caches.open("blocos").then(k => k.put(e.request, c)); return r; })
+    // no-cache: revalidate, so GitHub's 10-min HTTP cache can't serve an old version
+    fetch(e.request, { cache: "no-cache" }).then(r => { const c = r.clone(); caches.open("blocos").then(k => k.put(e.request, c)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
