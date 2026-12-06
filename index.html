@@ -22,6 +22,7 @@
   a:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
   #b { background: #2c3760; }
   #f { background: linear-gradient(#1f4b90, #0a1438); }
+  #c { background: #2a2f45; }
   .pic { width: 96px; height: 96px; flex: none; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .grid i { border-radius: 6px; }
@@ -50,6 +51,16 @@
   </svg>
   <div><b>Foguete</b><span id="fBest"></span></div>
 </a>
+<a id="c" href="caminho/">
+  <svg class="pic" viewBox="0 0 100 100">
+    <g fill="#4a5270"><rect x="6" y="6" width="26" height="26" rx="5"/><rect x="37" y="6" width="26" height="26" rx="5"/><rect x="68" y="6" width="26" height="26" rx="5"/>
+    <rect x="6" y="37" width="26" height="26" rx="5"/><rect x="37" y="37" width="26" height="26" rx="5"/><rect x="68" y="37" width="26" height="26" rx="5"/>
+    <rect x="37" y="68" width="26" height="26" rx="5"/><rect x="68" y="68" width="26" height="26" rx="5"/></g>
+    <path d="M19 19 H81 V50 H19" fill="none" stroke="#7c5cff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="19" cy="19" r="9" fill="#7c5cff"/>
+  </svg>
+  <div><b>Caminho</b><span id="cLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -58,6 +69,9 @@ let fg = null;
 try { fg = JSON.parse(localStorage.fg); } catch (_) {}
 const h = fg && fg.best || 0;
 document.getElementById("fBest").textContent = h ? "🏆 Recorde: " + (h < 1000 ? Math.floor(h) + " m" : nf.format(h / 1000) + " km") : "Voe até o espaço";
+let cm = null;
+try { cm = JSON.parse(localStorage.caminho); } catch (_) {}
+document.getElementById("cLvl").textContent = cm && cm.level > 1 ? "⭐ Fase " + cm.level : "Uma linha por todos os quadrados";
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
