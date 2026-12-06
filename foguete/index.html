@@ -7,93 +7,106 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Foguete">
-<meta name="theme-color" content="#3d86d8">
+<meta name="theme-color" content="#0d1424">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <title>Foguete</title>
 <style>
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #3d86d8;
-               font-family: -apple-system, system-ui, sans-serif; color: #fff; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #0d1424;
+               font-family: -apple-system, system-ui, "Segoe UI", sans-serif; color: #e8edf7; font-variant-numeric: tabular-nums; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
-  button { font: inherit; border: 0; color: #fff; cursor: pointer; }
+  button { font: inherit; border: 0; color: inherit; cursor: pointer; }
+  .coin { display: inline-block; width: .78em; height: .78em; border-radius: 50%; vertical-align: -.06em; margin-right: .2em;
+          background: radial-gradient(circle at 35% 35%, #fff1a8, #e0b020 55%, #a87b00); box-shadow: inset 0 0 0 .07em #a87b00; }
+  .lbl { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
   .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 14px 0; display: flex;
-         justify-content: space-between; align-items: flex-start; pointer-events: none; text-shadow: 0 2px 4px rgba(0,0,0,.35); }
+         justify-content: space-between; align-items: flex-start; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
   .top button { pointer-events: auto; }
-  .big { font-size: 34px; font-weight: 800; }
-  .small { font-size: 16px; font-weight: 700; opacity: .9; }
+  .big { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .mid { font-size: 15px; font-weight: 700; }
   .icons { display: flex; gap: 8px; }
-  .icons button { width: 46px; height: 46px; border-radius: 14px; background: rgba(0,0,0,.3); font-size: 22px; }
-  #panel { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 12px calc(env(safe-area-inset-bottom) + 12px);
-           background: rgba(10,20,45,.82); border-radius: 22px 22px 0 0; }
-  #next { text-align: center; font-size: 16px; font-weight: 700; margin-bottom: 10px; opacity: .95; }
+  .icons button { width: 42px; height: 42px; border-radius: 12px; background: rgba(13,20,36,.55); border: 1px solid rgba(255,255,255,.15); font-size: 18px; }
+  #panel { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 12px calc(env(safe-area-inset-bottom) + 12px);
+           background: rgba(13,20,36,.92); border-top: 1px solid rgba(255,255,255,.1); }
+  #next { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  #next b { font-size: 15px; }
   #ups { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .up { background: #24345f; border-radius: 16px; padding: 8px 10px; text-align: left; display: flex; align-items: center; gap: 8px;
-        border: 3px solid transparent; }
-  .up .em { font-size: 30px; }
-  .up b { display: block; font-size: 16px; }
-  .up span { font-size: 15px; opacity: .9; }
-  .up.ok { border-color: #ffd34d; background: #2f4680; }
-  .up.no { opacity: .55; }
-  #go { width: 100%; margin-top: 10px; height: 70px; border-radius: 20px; background: #ff7a2f; font-size: 30px; font-weight: 800;
-        box-shadow: 0 5px 0 #c4531a; }
-  #go:active { transform: translateY(3px); box-shadow: 0 2px 0 #c4531a; }
+  .up { background: #162139; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 9px 11px; text-align: left; }
+  .up .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .up b { font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+  .up small { font-size: 12px; opacity: .6; }
+  .up .stat { font-size: 13px; opacity: .85; margin: 4px 0 6px; }
+  .up .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; margin-bottom: 7px; }
+  .up .bar i { display: block; height: 100%; background: #4da3ff; }
+  .up .price { font-size: 15px; font-weight: 800; }
+  .up.ok { border-color: #ffb547; background: #1d2a48; }
+  .up.ok .price { color: #ffcf5c; }
+  .up.no .price { opacity: .5; }
+  #go { width: 100%; margin-top: 10px; height: 62px; border-radius: 14px; background: linear-gradient(#ff8a3d, #e8611c); font-size: 22px;
+        font-weight: 800; letter-spacing: .2em; box-shadow: 0 4px 0 #a8410f; }
+  #go:active { transform: translateY(3px); box-shadow: 0 1px 0 #a8410f; }
   #hud { display: none; }
-  #fuel { width: 120px; height: 14px; border-radius: 7px; background: rgba(0,0,0,.35); overflow: hidden; margin-top: 6px; }
+  #fuel { width: 140px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; margin-top: 4px; }
   #fuel i { display: block; height: 100%; width: 100%; background: #ffb020; }
-  #result { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.45); }
-  #result .card { background: #172548; border-radius: 24px; padding: 22px; width: min(88vw, 360px); text-align: center; }
-  #result h2 { margin: 0 0 12px; font-size: 26px; }
-  #result p { margin: 6px 0; font-size: 19px; font-weight: 700; }
-  #result .tot { font-size: 30px; color: #ffd34d; margin: 12px 0; }
-  #result button { width: 100%; height: 60px; border-radius: 18px; background: #3fae5a; font-size: 24px; font-weight: 800; margin-top: 8px; }
-  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 110px); transform: translateX(-50%); background: rgba(0,0,0,.5);
-           padding: 10px 22px; border-radius: 20px; font-size: 22px; font-weight: 800; pointer-events: none; transition: opacity .6s; white-space: nowrap; }
+  #result { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5,8,16,.55); }
+  #result .card { background: #121b30; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 22px; width: min(88vw, 360px); }
+  #result h2 { margin: 2px 0 16px; font-size: 32px; }
+  #result .line { display: flex; justify-content: space-between; font-size: 16px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+  #result .line.rec { color: #ffcf5c; font-weight: 700; }
+  #result .tot { display: flex; justify-content: space-between; font-size: 24px; font-weight: 800; color: #ffcf5c; margin: 14px 0 6px; }
+  #result button { width: 100%; height: 56px; border-radius: 14px; background: #2f7d4a; font-size: 18px; font-weight: 800; letter-spacing: .15em; margin-top: 8px; }
+  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 96px); transform: translateX(-50%); background: rgba(13,20,36,.75);
+           border: 1px solid rgba(255,255,255,.15); padding: 9px 18px; border-radius: 12px; font-size: 17px; font-weight: 700; text-align: center;
+           pointer-events: none; transition: opacity .6s; white-space: nowrap; }
+  .toast .lbl { display: block; margin-bottom: 2px; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div class="top" id="bar">
-  <div><div class="big">🪙 <span id="coins">0</span></div><div class="small">🏆 Recorde: <span id="best">0 m</span></div></div>
+  <div><div class="big"><i class="coin"></i><span id="coins">0</span></div><div class="lbl">Recorde <span id="best">0 m</span></div></div>
   <div class="icons"><button id="snd">🔊</button><button id="vib">📳</button></div>
 </div>
 <div class="top" id="hud">
-  <div><div class="big" id="alt">0 m</div><div id="fuel"><i id="fuelBar"></i></div></div>
-  <div class="big">🪙 <span id="got">0</span></div>
+  <div><div class="lbl">Altitude</div><div class="big" id="alt">0 m</div><div class="mid" id="spd">0 km/h</div><div id="fuel"><i id="fuelBar"></i></div></div>
+  <div style="text-align:right"><div class="lbl">Coletado</div><div class="big"><i class="coin"></i><span id="got">0</span></div></div>
 </div>
 <div id="panel">
   <div id="next"></div>
   <div id="ups"></div>
-  <button id="go">🚀 LANÇAR</button>
+  <button id="go">LANÇAR</button>
 </div>
 <div id="result"><div class="card">
-  <h2 id="rTitle"></h2><div id="rLines"></div><div class="tot" id="rTot"></div>
-  <button id="ok">👍 Continuar</button>
+  <div class="lbl">Altitude máxima</div><h2 id="rTitle"></h2><div id="rLines"></div><div class="tot"><span>Total</span><span id="rTot"></span></div>
+  <button id="ok">CONTINUAR</button>
 </div></div>
 <script>
 const $ = id => document.getElementById(id);
 const cv = $("c"), ctx = cv.getContext("2d");
 const G = 9.8, DRAG = .15;
+const dec = n => n.toFixed(2).replace(/\.?0+$/, "").replace(".", ",");
 const UPS = [
-  { k: "motor",  em: "🔥", name: "Motor",  base: 15, grow: 1.75, max: 99, info: l => "Mais força" },
-  { k: "tanque", em: "⛽", name: "Tanque", base: 12, grow: 1.6,  max: 20, info: l => (3 + .5 * l).toFixed(1).replace(".0", "") + " s de fogo" },
-  { k: "ima",    em: "🧲", name: "Ímã",    base: 25, grow: 1.9,  max: 8,  info: l => "Puxa moedas" },
-  { k: "moeda",  em: "💰", name: "Moedas", base: 40, grow: 1.7,  max: 99, info: l => "x" + (1 + .25 * l).toString().replace(".", ",") },
+  { k: "motor",  name: "Motor",  base: 15, grow: 1.75, max: 99, stat: l => "Força " + fmtC(Math.round(18 * 1.4 ** l)) },
+  { k: "tanque", name: "Tanque", base: 12, grow: 1.6,  max: 20, stat: l => "Queima " + dec(3 + .5 * l) + " s" },
+  { k: "ima",    name: "Ímã",    base: 25, grow: 1.9,  max: 8,  stat: l => l ? "Alcance " + (50 + 22 * l) + " m" : "Desligado" },
+  { k: "moeda",  name: "Moedas", base: 40, grow: 1.7,  max: 99, stat: l => "Valor x" + dec(1 + .25 * l) },
 ];
-// each place you reach for the first time gives a gift (zone.at / 10 coins)
+// each zone reached for the first time pays a bonus of zone.at / 10 coins
 const ZONES = [
-  { at: 0,     name: "Chão",         em: "🌳", sky: ["#8fd3ff", "#d9f3ff"], deco: ["🐦"] },
-  { at: 100,   name: "Nuvens",       em: "☁️", sky: ["#5fb0f5", "#b5e2ff"], deco: ["☁️", "☁️", "🐦"] },
-  { at: 1e3,   name: "Céu alto",     em: "✈️", sky: ["#3d86d8", "#86c6f5"], deco: ["☁️", "✈️", "🎈"] },
-  { at: 1e4,   name: "Estratosfera", em: "🎈", sky: ["#23529c", "#4f8fd6"], deco: ["🎈", "☁️"] },
-  { at: 1e5,   name: "Espaço",       em: "🛰️", sky: ["#0b1640", "#1b2c6b"], deco: ["🛰️", "☄️"] },
-  { at: 1e6,   name: "Lua",          em: "🌕", sky: ["#0a0f2a", "#141c44"], deco: ["☄️", "🛰️"], big: "🌕" },
-  { at: 1e7,   name: "Marte",        em: "🔴", sky: ["#1a0a14", "#3a1420"], deco: ["🪨", "☄️"], big: "🔴" },
-  { at: 3e7,   name: "Júpiter",      em: "🟠", sky: ["#1c0f06", "#3d240e"], deco: ["🪨", "☄️"], big: "🟠" },
-  { at: 1e8,   name: "Saturno",      em: "🪐", sky: ["#120a22", "#2a1a40"], deco: ["☄️", "🪨"], big: "🪐" },
-  { at: 3e8,   name: "Estrelas",     em: "✨", sky: ["#05051a", "#16123a"], deco: ["✨", "⭐", "☄️"] },
-  { at: 1e9,   name: "Galáxia",      em: "🌌", sky: ["#14052a", "#3a1060"], deco: ["🌌", "✨", "👽"], big: "🌌" },
-  { at: 1e10,  name: "Fim do universo", em: "🌈", sky: ["#2a0a3a", "#0a3a4a"], deco: ["🌈", "✨", "🦄"] },
+  { at: 0,    name: "Base",         sky: ["#8fc9f0", "#d6ecf7"], deco: ["cloud"] },
+  { at: 100,  name: "Nuvens",       sky: ["#5fa6e6", "#b0d8f2"], deco: ["cloud"] },
+  { at: 1e3,  name: "Céu aberto",   sky: ["#3a7fcf", "#86bfea"], deco: ["cloud"] },
+  { at: 1e4,  name: "Estratosfera", sky: ["#1f4b90", "#4a86c8"], deco: ["cloud"] },
+  { at: 1e5,  name: "Órbita",       sky: ["#0a1438", "#182960"], deco: ["sat", "rock"] },
+  { at: 1e6,  name: "Lua",          sky: ["#080d24", "#121a3c"], deco: ["rock", "sat"], big: ["moon", 75] },
+  { at: 1e7,  name: "Marte",        sky: ["#140912", "#2e121c"], deco: ["rock"], big: ["mars", 60] },
+  { at: 3e7,  name: "Júpiter",      sky: ["#150d08", "#2e1d10"], deco: ["rock"], big: ["jupiter", 115] },
+  { at: 1e8,  name: "Saturno",      sky: ["#0f0a1c", "#241838"], deco: ["rock"], big: ["saturn", 70] },
+  { at: 2e8,  name: "Netuno",       sky: ["#060c22", "#0f2048"], deco: ["rock"], big: ["neptune", 62] },
+  { at: 5e8,  name: "Nebulosa",     sky: ["#120618", "#2c0f3a"], deco: ["rock"], big: ["nebula", 170] },
+  { at: 1e9,  name: "Galáxia",      sky: ["#05040f", "#16103a"], deco: ["rock"], big: ["galaxy", 150] },
+  { at: 3e9,  name: "Buraco negro", sky: ["#000000", "#140805"], deco: ["rock"], big: ["hole", 60] },
 ];
 
 // ---- save ----
@@ -115,7 +128,7 @@ function fmtH(h) {
 }
 const zoneAt = h => { let i = 0; while (i + 1 < ZONES.length && h >= ZONES[i + 1].at) i++; return i; };
 
-// ---- sound and vibration (same tricks as Blocos: iOS needs a touch first, "playback" ignores the silent switch) ----
+// ---- sound and vibration (iOS needs a touch first; "playback" ignores the silent switch) ----
 let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
 if (navigator.audioSession) navigator.audioSession.type = "playback";
 function unlockAudio() {
@@ -146,9 +159,10 @@ function drawIcons() { $("snd").textContent = soundOn ? "🔊" : "🔇"; $("vib"
 $("snd").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawIcons(); beep(660, .1); };
 $("vib").onclick = () => { vibeOn = !vibeOn; localStorage.vibe = vibeOn ? "on" : "off"; drawIcons(); vibrate(150); };
 
-function toast(txt) {
+function toast(label, txt) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
-  const t = document.createElement("div"); t.className = "toast"; t.textContent = txt; document.body.appendChild(t);
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = (label ? `<span class="lbl">${label}</span>` : "") + txt; document.body.appendChild(t);
   setTimeout(() => t.style.opacity = 0, 2200); setTimeout(() => t.remove(), 2900);
 }
 
@@ -156,24 +170,27 @@ function toast(txt) {
 function drawGarage() {
   $("coins").textContent = fmtC(S.coins); $("best").textContent = fmtH(S.best);
   const nz = ZONES[S.zone + 1];
-  $("next").textContent = nz ? `Próximo destino: ${nz.em} ${nz.name} (${fmtH(nz.at)})` : "🏁 Você chegou ao fim do universo!";
+  $("next").innerHTML = nz ? `<span class="lbl">Próximo destino</span><b>${nz.name} · ${fmtH(nz.at)}</b>` : `<span class="lbl">Destino</span><b>Todos alcançados</b>`;
   $("ups").innerHTML = "";
   UPS.forEach(u => {
     const l = S.lv[u.k], full = l >= u.max, c = cost(u), b = document.createElement("button");
     b.className = "up " + (full ? "" : S.coins >= c ? "ok" : "no");
-    b.innerHTML = `<div class="em">${u.em}</div><div><b>${u.name} ${l + 1 > u.max ? "MÁX" : "nível " + (l + 1)}</b><span>${full ? u.info(l) : "🪙 " + fmtC(c)}</span></div>`;
+    const bar = u.max < 99 ? l / u.max : (l % 10) / 10;
+    b.innerHTML = `<div class="row"><b>${u.name}</b><small>Nv ${l}</small></div><div class="stat">${u.stat(l)}${full ? "" : " → " + u.stat(l + 1).replace(/^[^\dx]+/, "")}</div>` +
+      `<div class="bar"><i style="width:${bar * 100}%"></i></div><div class="price">${full ? "MÁXIMO" : `<i class="coin"></i>${fmtC(c)}`}</div>`;
     b.onclick = () => {
       if (full || S.coins < c) { beep(220, .08); return; }
       S.coins -= c; S.lv[u.k]++; save(); beep(660, .08); beep(990, .1, .08); vibrate(40);
-      toast(`${u.em} ${u.name} melhorou!`); drawGarage();
+      toast("Melhoria", `${u.name} nível ${l + 1}`); drawGarage();
     };
     $("ups").appendChild(b);
   });
 }
 
 // ---- flight ----
-let mode = "garage", F = null, things = [], deco = [], flames = [], stars = [], aimX = null, rx = 0, groundOff = 0, scroll = 0;
+let mode = "garage", F = null, things = [], deco = [], flames = [], stars = [], aimX = null, rx = 0, rocketY = 0, groundOff = 0, scroll = 0;
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const rocketLen = () => 64 + 2 * S.lv.tanque;   // the rocket gets taller with the tank
 
 $("go").onclick = () => {
   unlockAudio();
@@ -190,14 +207,14 @@ function coinValue() { return Math.ceil(mult() * Math.max(1, F.max / 300)); }
 
 function step(dt) {
   if (F.fuel > 0) { F.fuel -= dt; F.v += (F.acc - G - DRAG * F.v) * dt; }
-  else F.v -= (G + 1.2 * F.v) * dt;   // after the fire ends it slows down quickly, so a flight never drags on
+  else F.v -= (G + 1.2 * F.v) * dt;   // after the burn it slows down quickly, so a flight never drags on
   F.h = Math.max(0, F.h + F.v * dt); F.max = Math.max(F.max, F.h);
   const z = zoneAt(F.h);
   if (z > F.zone) {
     F.zone = z; const Z = ZONES[z];
-    if (Z.big) deco.push({ em: Z.big, x: rnd(.15, .85) * innerWidth, y: -120, s: 110, sp: .35 });
-    if (z > S.zone) { S.zone = z; const g = Math.round(Z.at / 10); F.gifts.push([Z, g]); toast(`🎁 ${Z.em} ${Z.name}! +${fmtC(g)}`); beep(784, .1); beep(988, .1, .1); beep(1318, .2, .2); vibrate([80, 60, 80]); }
-    else toast(`${Z.em} ${Z.name}`);
+    if (Z.big) deco.push({ k: Z.big[0], s: Z.big[1], x: rnd(.2, .8) * innerWidth, y: -Z.big[1] * 1.6, sp: .3 });
+    if (z > S.zone) { S.zone = z; const g = Math.round(Z.at / 10); F.gifts.push([Z, g]); toast("Nova zona · bônus", `${Z.name} <i class="coin"></i>+${fmtC(g)}`); beep(784, .1); beep(988, .1, .1); beep(1318, .2, .2); vibrate([80, 60, 80]); }
+    else toast("Zona", Z.name);
   }
   // coins, stars and fuel come down while the rocket climbs
   if (F.v > 3 && (F.spawn -= dt) <= 0) {
@@ -210,7 +227,7 @@ function step(dt) {
 }
 
 function catchThings(dt) {
-  const ry = innerHeight * .58, R = 40, mag = 50 + 22 * S.lv.ima;
+  const ry = rocketY, R = 40, mag = 50 + 22 * S.lv.ima;
   things = things.filter(o => {
     o.y += scroll * dt;
     const dx = rx - o.x, dy = ry - o.y, d = Math.hypot(dx, dy);
@@ -218,7 +235,7 @@ function catchThings(dt) {
     if (d < R) {
       if (o.t === "coin") { F.got += coinValue(); beep(1046, .05, 0, .12); }
       else if (o.t === "star") { F.got += coinValue() * 10; F.stars++; beep(1046, .08); beep(1568, .12, .07); vibrate(30); }
-      else { F.fuel = Math.max(F.fuel, 0) + 1; beep(523, .1); beep(784, .12, .08); toast("⛽ +1 s de fogo!"); }
+      else { F.fuel = Math.max(F.fuel, 0) + 1; beep(523, .1); beep(784, .12, .08); toast("Combustível", "+1 s de queima"); }
       return false;
     }
     return o.y < innerHeight + 40;
@@ -228,13 +245,13 @@ function catchThings(dt) {
 function finish() {
   mode = "result";
   const fromH = Math.floor(F.max / 5 * mult()), gifts = F.gifts.reduce((s, g) => s + g[1], 0), tot = fromH + F.got + gifts;
-  const rec = F.max > S.best;
+  const rec = F.max > S.best, c = n => `<span><i class="coin"></i>+${fmtC(n)}</span>`;
   S.coins += tot; if (rec) S.best = F.max; save();
-  $("rTitle").textContent = `🚀 Subiu ${fmtH(F.max)}!`;
-  $("rLines").innerHTML = (rec ? "<p>🏆 Novo recorde!</p>" : "") +
-    `<p>📏 Altura: +${fmtC(fromH)} 🪙</p><p>🪙 Pegou: +${fmtC(F.got)} 🪙${F.stars ? ` (${F.stars} ⭐)` : ""}</p>` +
-    F.gifts.map(([Z, g]) => `<p>🎁 ${Z.em} ${Z.name}: +${fmtC(g)} 🪙</p>`).join("");
-  $("rTot").textContent = `+${fmtC(tot)} 🪙`;
+  $("rTitle").textContent = fmtH(F.max);
+  $("rLines").innerHTML = (rec ? `<div class="line rec"><span>Novo recorde</span><span>★</span></div>` : "") +
+    `<div class="line"><span>Altitude</span>${c(fromH)}</div><div class="line"><span>Coletado${F.stars ? ` (${F.stars} ★)` : ""}</span>${c(F.got)}</div>` +
+    F.gifts.map(([Z, g]) => `<div class="line"><span>Bônus · ${Z.name}</span>${c(g)}</div>`).join("");
+  $("rTot").innerHTML = `<i class="coin"></i>+${fmtC(tot)}`;
   $("result").style.display = "flex";
   beep(659, .1); beep(784, .1, .1); beep(1046, .2, .2);
 }
@@ -255,10 +272,92 @@ function skyAt(h) {
   const lo = Math.log10(Math.max(a.at, 10)), hi = Math.log10(b.at), t = Math.min(1, Math.max(0, (Math.log10(Math.max(h, 10)) - lo) / (hi - lo)));
   return [mix(a.sky[0], b.sky[0], t), mix(a.sky[1], b.sky[1], t)];
 }
-for (let i = 0; i < 70; i++) stars.push({ x: Math.random(), y: Math.random(), s: rnd(.6, 1.8) });
-function emoji(e, x, y, s, rot = 0) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.font = s + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(e, 0, 0); ctx.restore();
+for (let i = 0; i < 90; i++) stars.push({ x: Math.random(), y: Math.random(), s: rnd(.5, 1.6) });
+function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function ball(r, c1, c2) {
+  const g = ctx.createRadialGradient(-r * .35, -r * .35, r * .1, 0, 0, r); g.addColorStop(0, c1); g.addColorStop(1, c2);
+  ctx.fillStyle = g; circle(0, 0, r);
+}
+function glow(r, stops) {
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); stops.forEach(([o, c]) => g.addColorStop(o, c)); ctx.fillStyle = g; circle(0, 0, r);
+}
+const BODIES = {
+  cloud: (r, d) => { ctx.fillStyle = "rgba(255,255,255,.85)"; d.puffs.forEach(([x, y, s]) => circle(x * r, y * r, s * r)); },
+  sat: () => { ctx.fillStyle = "#c9ced8"; ctx.fillRect(-6, -5, 12, 10); ctx.fillStyle = "#2f5fae"; ctx.fillRect(-27, -3, 19, 6); ctx.fillRect(8, -3, 19, 6);
+               ctx.fillStyle = "#8a93a3"; ctx.fillRect(-8, -1, 2, 2); ctx.fillRect(6, -1, 2, 2); },
+  rock: (r, d) => { ctx.fillStyle = "#6f665d"; ctx.beginPath(); d.edge.forEach((e, i) => { const a = i / d.edge.length * 6.283; ctx.lineTo(Math.cos(a) * r * e, Math.sin(a) * r * e); }); ctx.fill();
+                    ctx.fillStyle = "rgba(0,0,0,.2)"; circle(r * .25, r * .1, r * .25); },
+  moon: r => { ball(r, "#f4f4f4", "#8a8a8a"); ctx.fillStyle = "rgba(0,0,0,.13)"; [[.3, -.2, .18], [-.35, .3, .14], [.1, .45, .1], [-.2, -.45, .08], [.55, .3, .07]].forEach(([x, y, s]) => circle(x * r, y * r, s * r)); },
+  mars: r => { ball(r, "#f0905f", "#7a2610"); ctx.fillStyle = "rgba(90,20,5,.25)"; circle(-r * .2, r * .2, r * .3); circle(r * .35, -r * .3, r * .15); },
+  jupiter: r => {
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();
+    ["#e6c9a0", "#c98b55", "#f0dcbb", "#b5713f", "#ead2ab", "#c48650", "#f0dfc0"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(-r, -r + i * 2 * r / 7, 2 * r, 2 * r / 7 + 1); });
+    ctx.fillStyle = "#b5512f"; ctx.beginPath(); ctx.ellipse(r * .3, r * .28, r * .18, r * .1, 0, 0, 7); ctx.fill();
+    glow(r, [[.5, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.5)"]]); ctx.restore();
+  },
+  saturn: r => {
+    const ring = (a, b) => { ctx.strokeStyle = "rgba(226,206,160,.85)"; ctx.lineWidth = r * .14; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.85, r * .42, -.3, a, b); ctx.stroke(); };
+    ring(Math.PI, 2 * Math.PI); ball(r, "#f3e2b0", "#9c7f45"); ring(0, Math.PI);
+  },
+  neptune: r => ball(r, "#86bcff", "#173a8a"),
+  nebula: r => { [[-.3, 0, "200,80,220"], [.3, .2, "80,140,255"], [0, -.3, "255,110,160"]].forEach(([x, y, c]) => {
+                   ctx.save(); ctx.translate(x * r, y * r); glow(r * .8, [[0, `rgba(${c},.35)`], [1, `rgba(${c},0)`]]); ctx.restore(); }); },
+  galaxy: r => { ctx.rotate(.5); ctx.scale(1, .38); glow(r, [[0, "rgba(255,255,255,.95)"], [.15, "rgba(255,230,200,.7)"], [.5, "rgba(150,110,255,.35)"], [1, "rgba(80,40,160,0)"]]); },
+  hole: r => { ctx.save(); ctx.scale(1, .3); ctx.strokeStyle = "rgba(255,170,80,.9)"; ctx.lineWidth = r * .3; ctx.shadowColor = "#ff9a3c"; ctx.shadowBlur = 25;
+               ctx.beginPath(); ctx.arc(0, 0, r * 1.6, 0, 7); ctx.stroke(); ctx.restore(); ctx.fillStyle = "#000"; circle(0, 0, r); },
+};
+function newDeco(k, x, y, s, sp, vx = 0) {
+  return { k, x, y, s, sp, vx, puffs: [[0, 0, 1], [-.9, .25, .7], [.9, .2, .75], [.4, -.35, .7], [-.4, -.25, .6]].map(([a, b, c]) => [a, b, c * rnd(.85, 1.1)]),
+           edge: Array.from({ length: 8 }, () => rnd(.7, 1)), rot: rnd(-.6, .6) };
+}
+function drawRocket(x, y, tilt, len, chute) {
+  const w = 11, top = -len / 2, bot = len / 2;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+  if (chute) {
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1;
+    [-30, -10, 10, 30].forEach(px => { ctx.beginPath(); ctx.moveTo(0, top - 20); ctx.lineTo(px, top - 62); ctx.stroke(); });
+    ctx.fillStyle = "#e8611c"; ctx.beginPath(); ctx.arc(0, top - 62, 34, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#f2f2f2"; ctx.beginPath(); ctx.moveTo(0, top - 62); ctx.arc(0, top - 62, 34, -Math.PI * .62, -Math.PI * .38); ctx.fill();
+  }
+  ctx.fillStyle = "#d6312f";   // fins
+  ctx.beginPath(); ctx.moveTo(-w, bot - 24); ctx.lineTo(-w - 13, bot + 4); ctx.lineTo(-w, bot - 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(w, bot - 24); ctx.lineTo(w + 13, bot + 4); ctx.lineTo(w, bot - 2); ctx.fill();
+  ctx.fillStyle = "#4a4f59"; ctx.beginPath(); ctx.moveTo(-7, bot); ctx.lineTo(7, bot); ctx.lineTo(10, bot + 8); ctx.lineTo(-10, bot + 8); ctx.fill();
+  const g = ctx.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, "#aab3c2"); g.addColorStop(.45, "#ffffff"); g.addColorStop(1, "#9aa3b3");
+  ctx.fillStyle = g; ctx.fillRect(-w, top, 2 * w, len);
+  ctx.fillStyle = "#d6312f"; ctx.beginPath(); ctx.moveTo(-w, top); ctx.quadraticCurveTo(-w, top - 18, 0, top - 30); ctx.quadraticCurveTo(w, top - 18, w, top); ctx.fill();
+  ctx.fillStyle = "#2b3240"; ctx.fillRect(-w, bot - 30, 2 * w, 3);
+  ctx.fillStyle = "#8a94a6"; circle(0, top + 16, 7); ctx.fillStyle = "#2b6cb0"; circle(0, top + 16, 5);
+  ctx.fillStyle = "rgba(255,255,255,.6)"; circle(-1.5, top + 14.5, 1.6);
+  ctx.restore();
+}
+function drawThing(o) {
+  ctx.save(); ctx.translate(o.x, o.y);
+  if (o.t === "coin") { ball(12, "#fff1a8", "#c99a06"); ctx.strokeStyle = "#a87b00"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.stroke();
+                        ctx.strokeStyle = "rgba(168,123,0,.6)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.stroke(); }
+  else if (o.t === "star") {
+    ctx.fillStyle = "#ffd34d"; ctx.shadowColor = "#ffd34d"; ctx.shadowBlur = 12; ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 17; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.fill();
+  } else {
+    ctx.fillStyle = "#c9302c"; ctx.fillRect(-10, -12, 20, 25); ctx.fillStyle = "#3a3f49"; ctx.fillRect(-4, -17, 8, 5);
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(-10, -2, 20, 4);
+  }
+  ctx.restore();
+}
+function drawGround(W, H, gy) {
+  ctx.fillStyle = "#7e9aa8"; ctx.beginPath(); ctx.moveTo(0, gy);   // distant mountains
+  for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, gy - 26 - 22 * Math.abs(Math.sin(x / 110)) - 9 * Math.sin(x / 31));
+  ctx.lineTo(W, gy); ctx.fill();
+  ctx.fillStyle = "#56703f"; ctx.fillRect(0, gy, W, H - gy + 1);
+  ctx.fillStyle = "#4a6236"; ctx.fillRect(0, gy, W, 4);
+  ctx.fillStyle = "#4b515c"; ctx.fillRect(W / 2 - 60, gy - 5, 120, 9);   // pad
+  const tx = W / 2 + 30, th = rocketLen() + 50;   // service tower
+  ctx.strokeStyle = "#8a909b"; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.moveTo(tx, gy - 5); ctx.lineTo(tx, gy - th); ctx.moveTo(tx + 16, gy - 5); ctx.lineTo(tx + 16, gy - th);
+  for (let y = gy - 5; y > gy - th + 10; y -= 16) { ctx.moveTo(tx, y); ctx.lineTo(tx + 16, y - 16); ctx.moveTo(tx + 16, y); ctx.lineTo(tx, y - 16); }
+  ctx.moveTo(tx, gy - th + 24); ctx.lineTo(W / 2 + 12, gy - th + 24); ctx.stroke();
+  ctx.fillStyle = "#c0392b"; circle(tx + 8, gy - th - 3, 3);
 }
 
 let last = 0;
@@ -267,54 +366,55 @@ function frame(t) {
   const W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
   if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const h = F ? F.h : 0, v = F ? F.v : 0;
   if (mode === "fly") step(dt);
+  const h = F ? F.h : 0, v = F ? F.v : 0;
   scroll = mode === "garage" ? 0 : v > 0 ? 60 + 90 * Math.log10(1 + v) : 0;
   groundOff += scroll * dt;
 
-  // sky
   const [top, bot] = skyAt(h), gr = ctx.createLinearGradient(0, 0, 0, H);
   gr.addColorStop(0, top); gr.addColorStop(1, bot); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   const night = Math.min(1, Math.max(0, (Math.log10(Math.max(h, 1)) - 3.5) / 1.5));
   if (night > 0) {
     ctx.fillStyle = "#fff";
-    stars.forEach(s => { s.y = (s.y + scroll * dt * .15 / H) % 1; ctx.globalAlpha = night * .8; ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.s, 0, 7); ctx.fill(); });
+    stars.forEach(s => { s.y = (s.y + scroll * dt * .12 / H) % 1; ctx.globalAlpha = night * .8; circle(s.x * W, s.y * H, s.s); });
     ctx.globalAlpha = 1;
   }
-  // things passing by (not catchable)
-  const Z = ZONES[zoneAt(h)];
-  if (mode === "garage" ? Math.random() < dt * .25 : scroll && Math.random() < dt * .8) deco.push({ em: pick(Z.deco), x: rnd(0, W), y: -40, s: rnd(30, 50), sp: .6, vx: mode === "garage" ? rnd(-12, 12) : 0 });
+  // scenery passing by (not catchable)
+  const Z = ZONES[zoneAt(h)], k = pick(Z.deco);
+  if (mode === "garage") { if (Math.random() < dt * .15) deco.push(newDeco("cloud", -80, rnd(.06, .3) * H, rnd(20, 34), 0, rnd(8, 16))); }
+  else if (scroll && Math.random() < dt * (k === "cloud" ? (h < 2e4 ? .9 : 0) : .5)) deco.push(newDeco(k, rnd(0, W), -60, k === "cloud" ? rnd(22, 40) : rnd(8, 16), k === "cloud" ? .7 : .5));
   deco = deco.filter(d => {
-    d.y += (mode === "garage" ? 8 : scroll * d.sp) * dt; d.x += (d.vx || 0) * dt;
-    ctx.globalAlpha = d.s > 100 ? 1 : .75; emoji(d.em, d.x, d.y, d.s); ctx.globalAlpha = 1;
-    return d.y < H + 150;
+    d.y += scroll * d.sp * dt; d.x += d.vx * dt;
+    ctx.save(); ctx.translate(d.x, d.y); if (d.k === "sat" || d.k === "rock") ctx.rotate(d.rot); BODIES[d.k](d.s, d); ctx.restore();
+    return d.y < H + 250 && d.x < W + 120;
   });
-  // ground and launch pad
-  const ry = H * .58, gy = ry + 44 + groundOff;
-  if (gy < H) {
-    ctx.fillStyle = "#4caf50"; ctx.fillRect(0, gy, W, H - gy);
-    ctx.fillStyle = "#3d8f41"; for (let x = 0; x < W; x += 34) { ctx.beginPath(); ctx.arc(x + 17, gy, 18, Math.PI, 0); ctx.fill(); }
-    ctx.fillStyle = "#6d6d78"; ctx.fillRect(W / 2 - 50, gy - 8, 100, 12);
-    emoji("🌳", W * .12, gy - 24, 52); emoji("🌳", W * .88, gy - 20, 44); emoji("🏠", W * .27, gy - 14, 34);
-  }
+  // in the garage the rocket sits above the panel; in flight the camera eases it to the middle
+  const len = rocketLen(), want = mode === "garage" ? Math.min(H * .58, $("panel").offsetTop - len / 2 - 30) : H * .58;
+  rocketY = rocketY ? rocketY + (want - rocketY) * Math.min(1, dt * 2) : want;
+  const ry = rocketY, gy = ry + len / 2 + 8 + groundOff;
+  if (gy < H + 60) drawGround(W, H, gy);
   // rocket follows the finger sideways
   const target = mode === "fly" && aimX !== null ? aimX : W / 2;
   rx = rx ? rx + (Math.min(W - 30, Math.max(30, target)) - rx) * Math.min(1, dt * 8) : W / 2;
-  const burning = mode === "fly" && F.fuel > 0, tilt = mode === "fly" ? Math.max(-.35, Math.min(.35, (target - rx) / 200)) : 0;
-  if (burning) for (let i = 0; i < 3; i++) flames.push({ x: rx + rnd(-6, 6) - tilt * 30, y: ry + 30, vx: rnd(-30, 30), vy: rnd(120, 220), life: 1, s: rnd(5, 9 + S.lv.motor * .3) });
+  const tilt = mode === "fly" ? Math.max(-.35, Math.min(.35, (target - rx) / 200)) : 0;
+  if (mode === "fly" && F.fuel > 0) {
+    const nx = rx - Math.sin(tilt) * (len / 2 + 8), ny = ry + Math.cos(tilt) * (len / 2 + 8);
+    for (let i = 0; i < 3; i++) flames.push({ x: nx + rnd(-4, 4), y: ny, vx: rnd(-25, 25) - Math.sin(tilt) * 150, vy: rnd(140, 240), life: 1, s: rnd(4, 7 + Math.min(S.lv.motor, 20) * .25) });
+  }
+  ctx.globalCompositeOperation = "lighter";
   flames = flames.filter(p => {
-    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 2.2;
-    ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.life > .6 ? "#ffe066" : p.life > .3 ? "#ff9f1c" : "#ff5a1f";
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 7); ctx.fill(); return p.life > 0;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 2.4;
+    ctx.globalAlpha = Math.max(0, p.life) * .8; ctx.fillStyle = p.life > .65 ? "#fff2b0" : p.life > .35 ? "#ffa23a" : "#d9481c";
+    circle(p.x, p.y, p.s * (1.3 - p.life * .5)); return p.life > 0;
   });
-  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
   if (mode === "fly") catchThings(dt);
-  things.forEach(o => emoji(o.t === "coin" ? "🪙" : o.t === "star" ? "⭐" : "⛽", o.x, o.y, o.t === "coin" ? 34 : 40));
-  if (F && F.endT) emoji("🪂", rx, ry - 70, 56);
-  emoji("🚀", rx, ry, 64, -Math.PI / 4 + tilt);   // the emoji points up-right; turn it to point up
+  things.forEach(drawThing);
+  drawRocket(rx, ry, tilt, len, F && F.endT);
 
   if (F) {
     $("alt").textContent = fmtH(F.h); $("got").textContent = fmtC(F.got);
+    $("spd").textContent = fmtC(Math.round(Math.max(0, F.v) * 3.6)) + " km/h";
     $("fuelBar").style.width = Math.max(0, F.fuel / F.fuel0 * 100) + "%";
   }
   requestAnimationFrame(frame);
