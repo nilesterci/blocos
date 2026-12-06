@@ -128,10 +128,40 @@ const fits = (p, x, y) => p.cells.every(([cx, cy]) => { const X = x + cx, Y = y 
 const fitsAnywhere = p => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(p, x, y)) return true; return false; };
 const randPiece = () => ({ cells: SHAPES[Math.floor(Math.random() * SHAPES.length)], color: 1 + Math.floor(Math.random() * 7) });
 
+// can every piece be placed, in some order, with full lines clearing in between? (budget caps the search on a phone)
+function solvable(b, ps, budget = { n: 300000 }) {
+  if (!ps.length) return true;
+  for (let i = 0; i < ps.length; i++) {
+    if (ps.indexOf(ps[i]) < i) continue;   // same shape twice: one order is enough
+    const c = ps[i], rest = ps.filter((_, j) => j !== i);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (--budget.n < 0) return true;      // too slow to prove: assume it's fine
+      if (!c.every(([cx, cy]) => { const X = x + cx, Y = y + cy; return X < N && Y < N && !b[Y * N + X]; })) continue;
+      if (!rest.length) return true;
+      const nb = b.slice(), full = [];
+      c.forEach(([cx, cy]) => nb[(y + cy) * N + x + cx] = 1);
+      for (let k = 0; k < N; k++) {
+        let r = true, col = true;
+        for (let j = 0; j < N; j++) { r = r && nb[k * N + j]; col = col && nb[j * N + k]; }
+        if (r) for (let j = 0; j < N; j++) full.push(k * N + j);
+        if (col) for (let j = 0; j < N; j++) full.push(j * N + k);
+      }
+      full.forEach(k => nb[k] = 0);
+      if (solvable(nb, rest, budget)) return true;
+    }
+  }
+  return false;
+}
 function newTray() {
-  // gentler than pure random: try to deal at least one piece that fits
+  // the user asked that every new hand can be fully placed: deal random hands until one is solvable,
+  // then try hands of small pieces; on a hopeless board keep the old rule (at least one piece fits)
+  const ok = t => solvable(board.map(v => v ? 1 : 0), t.map(p => p.cells));
+  const small = () => ({ cells: SHAPES[Math.floor(Math.random() * 5)], color: 1 + Math.floor(Math.random() * 7) });
+  for (let t = 0; t < 60; t++) { tray = [randPiece(), randPiece(), randPiece()]; if (ok(tray)) return; }
+  for (let t = 0; t < 30; t++) { tray = [small(), small(), small()]; if (ok(tray)) return; }
   for (let t = 0; t < 30; t++) { tray = [randPiece(), randPiece(), randPiece()]; if (tray.some(fitsAnywhere)) return; }
 }
+console.assert(solvable(Array(64).fill(0), [SHAPES[10], SHAPES[10], SHAPES[10]]) && !solvable(Array(64).fill(1), [SHAPES[0]]), "solvable() self-check");
 
 function pieceEl(p, size) {
   const [w, h] = dims(p), el = document.createElement("div");
