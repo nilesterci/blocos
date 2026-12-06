@@ -201,7 +201,11 @@ $("go").onclick = () => {
   $("panel").style.display = "none"; $("bar").style.display = "none"; $("hud").style.display = "flex";
   beep(110, .5, 0, .3); beep(165, .5, .15, .25); vibrate(120);
 };
-cv.addEventListener("pointerdown", e => aimX = e.clientX);
+cv.addEventListener("pointerdown", e => {
+  // in the garage, tapping the rocket (generous area, for small fingers) launches it too
+  if (mode === "garage" && Math.abs(e.clientX - rx) < 60 && Math.abs(e.clientY - rocketY) < rocketLen() / 2 + 50) return $("go").onclick();
+  aimX = e.clientX;
+});
 cv.addEventListener("pointermove", e => { if (e.buttons || e.pointerType !== "mouse") aimX = e.clientX; });
 
 function coinValue() { return Math.ceil(mult() * Math.max(1, F.max / 300)); }
