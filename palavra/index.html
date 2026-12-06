@@ -7,36 +7,59 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jogos">
-<meta name="theme-color" content="#20163a">
+<meta name="theme-color" content="#2a0a5c">
 <link rel="apple-touch-icon" href="../icon.png">
 <link rel="manifest" href="../manifest.json">
 <title>Você Tá Fora!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
+  /* party-game look: saturated sticker colors, thick black outlines, hard offset shadows, sign-painter display font */
+  :root { --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; --orange: #ff7a00; --violet: #8a2bff; --ink: #120624; --bg: #2a0a5c; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; min-height: 100%; background: #20163a; color: #f3eefc; font-family: -apple-system, system-ui, "Segoe UI", sans-serif; }
-  body { padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px); }
+  html, body { margin: 0; min-height: 100%; color: #fff; font-family: Rubik, -apple-system, system-ui, sans-serif; font-weight: 600; }
+  body { background-color: var(--bg);
+         background-image: radial-gradient(circle at 12% 18%, var(--pink) 0 5px, transparent 6px), radial-gradient(circle at 78% 9%, var(--yellow) 0 4px, transparent 5px),
+           radial-gradient(circle at 88% 62%, var(--cyan) 0 5px, transparent 6px), radial-gradient(circle at 22% 78%, var(--lime) 0 4px, transparent 5px),
+           radial-gradient(circle at 55% 40%, var(--orange) 0 3px, transparent 4px), repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 18px, transparent 18px 36px);
+         background-size: 260px 260px, 300px 300px, 280px 280px, 240px 240px, 200px 200px, auto; background-attachment: fixed;
+         padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px); }
   main { max-width: 480px; margin: 0 auto; }
-  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  h1 { font-size: 26px; margin: 0; }
-  h2 { font-size: 24px; margin: 18px 0 10px; text-align: center; }
-  p { font-size: 18px; line-height: 1.4; text-align: center; margin: 8px 0; }
-  button { font: inherit; border: 0; color: #fff; background: #3b2c66; border-radius: 16px; min-height: 52px; padding: 0 18px; font-size: 18px; font-weight: 700; cursor: pointer; }
-  button.main { width: 100%; background: #ff6f59; min-height: 62px; font-size: 22px; margin-top: 14px; }
-  button.sm { min-height: 44px; font-size: 16px; padding: 0 14px; }
-  button:disabled { opacity: .4; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .grid button.on { background: #ffb547; color: #2a1800; }
-  .row { display: flex; gap: 8px; margin: 8px 0; }
-  .row input { flex: 1; min-width: 0; font: inherit; font-size: 18px; border: 0; border-radius: 14px; padding: 0 14px; height: 52px; background: #2c2150; color: #fff; }
-  .card { background: #2c2150; border-radius: 22px; padding: 26px 18px; margin: 14px 0; text-align: center; }
-  .word { font-size: 42px; font-weight: 900; margin: 10px 0; color: #ffb547; }
-  .out { font-size: 34px; font-weight: 900; color: #ff6f59; margin: 10px 0; }
-  .who { font-size: 30px; font-weight: 800; color: #ffb547; }
-  .q { font-size: 24px; font-weight: 700; margin: 14px 0; }
-  .lbl { font-size: 14px; text-transform: uppercase; letter-spacing: .1em; opacity: .7; }
-  table { width: 100%; border-collapse: collapse; font-size: 19px; }
-  td { padding: 10px 6px; border-bottom: 1px solid #3b2c66; } td:last-child { text-align: right; font-weight: 800; }
-  .muted { opacity: .7; font-size: 15px; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  h1 { font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 27px; margin: 0; color: var(--yellow); transform: rotate(-3deg); letter-spacing: .5px;
+       text-shadow: 3px 3px 0 var(--pink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink); }
+  h2 { font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 24px; margin: 20px 0 12px; text-align: center; color: var(--cyan); text-shadow: 3px 3px 0 var(--ink); }
+  p { font-size: 18px; line-height: 1.35; text-align: center; margin: 8px 0; }
+  button { font: inherit; font-family: Bungee, Rubik, sans-serif; font-weight: 400; color: var(--ink); background: var(--cyan); border: 3px solid var(--ink); border-radius: 14px;
+           min-height: 54px; padding: 0 16px; font-size: 17px; cursor: pointer; box-shadow: 4px 4px 0 var(--ink); transition: transform .05s; }
+  button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+  button.main { width: 100%; background: var(--pink); color: #fff; min-height: 66px; font-size: 24px; margin-top: 16px; text-shadow: 2px 2px 0 var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+  button.sm { min-height: 46px; font-size: 14px; padding: 0 14px; background: var(--yellow); }
+  button:disabled { opacity: .35; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid button:nth-child(6n+1) { background: var(--cyan); } .grid button:nth-child(6n+2) { background: var(--lime); }
+  .grid button:nth-child(6n+3) { background: var(--orange); } .grid button:nth-child(6n+4) { background: var(--yellow); }
+  .grid button:nth-child(6n+5) { background: #ff5fd2; } .grid button:nth-child(6n+6) { background: #4dff9e; }
+  .grid button.on { background: var(--pink) !important; color: #fff; text-shadow: 2px 2px 0 var(--ink); transform: rotate(-2deg) scale(1.04); }
+  .row { display: flex; gap: 8px; margin: 10px 0; }
+  .row input { flex: 1; min-width: 0; font: 800 19px Rubik, sans-serif; border: 3px solid var(--ink); border-radius: 12px; padding: 0 14px; height: 54px;
+               background: #fff; color: var(--ink); box-shadow: 4px 4px 0 var(--ink); outline: none; }
+  .row input:focus { background: var(--yellow); }
+  .card { background: var(--violet); border: 4px solid var(--ink); border-radius: 20px; padding: 26px 18px; margin: 16px 0; text-align: center;
+          box-shadow: 7px 7px 0 var(--ink); transform: rotate(-1.2deg); }
+  .card:has(.word) { background: var(--yellow); color: var(--ink); transform: rotate(1.5deg); }
+  .card:has(.out) { background: var(--pink); transform: rotate(-2deg); }
+  .word { font-family: Bungee, Rubik, sans-serif; font-size: 40px; margin: 12px 0; color: var(--pink); text-shadow: 3px 3px 0 var(--ink); line-height: 1.1; overflow-wrap: anywhere; }
+  .out { font-family: Bungee, Rubik, sans-serif; font-size: 32px; color: var(--yellow); margin: 12px 0; text-shadow: 3px 3px 0 var(--ink); line-height: 1.1; }
+  .who { font-family: Bungee, Rubik, sans-serif; font-size: 32px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); line-height: 1.15; overflow-wrap: anywhere; }
+  .card:has(.word) .who { color: var(--pink); }
+  .q { font-size: 25px; font-weight: 900; margin: 16px 0; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 14px; transform: rotate(1deg); }
+  .lbl { display: inline-block; font-family: Bungee, Rubik, sans-serif; font-size: 14px; background: var(--ink); color: var(--lime); padding: 5px 12px; border-radius: 8px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 19px; }
+  td { padding: 12px 12px; background: #fff; color: var(--ink); font-weight: 800; border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); }
+  td:first-child { border-left: 3px solid var(--ink); border-radius: 12px 0 0 12px; } td:last-child { text-align: right; font-family: Bungee, Rubik, sans-serif; border-right: 3px solid var(--ink); border-radius: 0 12px 12px 0; }
+  tr:first-child td { background: var(--yellow); }
+  .muted { opacity: .85; font-size: 15px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -97,7 +120,7 @@ function setup() {
     save(); newRound();
   };
 }
-function alertBox(msg) { const p = document.createElement("p"); p.style.color = "#ff6f59"; p.textContent = msg; app.appendChild(p); }
+function alertBox(msg) { const p = document.createElement("p"); p.style.color = "#ffe500"; p.textContent = msg; app.appendChild(p); }
 
 function newRound() {
   const cat = S.cat === "Tudo" ? shuffle(Object.keys(CATS))[0] : S.cat;
