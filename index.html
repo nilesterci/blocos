@@ -6,435 +6,61 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Blocos">
-<meta name="theme-color" content="#1b2440">
+<meta name="apple-mobile-web-app-title" content="Jogos">
+<meta name="theme-color" content="#141a2e">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<title>Blocos</title>
+<title>Jogos</title>
 <style>
-  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  :root { --bg: #1b2440; --btn: #2c3760; --boardbg: #121a30; --cell: #222c4c; --pat: none; --size: auto; --pos: 0 0; }
-  html, body { margin: 0; height: 100%; background-color: var(--bg); overflow: hidden; overscroll-behavior: none; touch-action: none; }
-  body { background-image: var(--pat); background-size: var(--size); background-position: var(--pos); transition: background-color 1s; }
-  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 10px); transform: translateX(-50%); background: rgba(0,0,0,.55); padding: 10px 22px;
-           border-radius: 20px; font-size: 22px; font-weight: 700; z-index: 7; pointer-events: none; transition: opacity .6s; white-space: nowrap; }
-  body { font-family: -apple-system, system-ui, sans-serif; color: #eef1fb; display: flex; flex-direction: column; align-items: center;
-         padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px); }
-  header { width: var(--board); display: flex; justify-content: space-between; align-items: center; }
-  .score { font-size: 44px; font-weight: 800; line-height: 1; }
-  .best { font-size: 15px; opacity: .7; margin-top: 4px; }
-  .combo { font-size: 17px; font-weight: 700; color: #ffd166; margin-top: 4px; min-height: 22px; }
-  .btns { display: flex; gap: 8px; }
-  button { font: inherit; border: 0; border-radius: 14px; background: var(--btn); color: #eef1fb; font-size: 22px; width: 52px; height: 52px; }
-  #board { margin-top: 16px; width: var(--board); height: var(--board); display: grid; grid-template-columns: repeat(8, 1fr);
-           gap: 3px; padding: 6px; background: var(--boardbg); border-radius: 16px; transition: background-color 1s; }
-  .cell { border-radius: 6px; background: var(--cell); }
-  .cell.hint { background: rgba(255,255,255,.28); }
-  .cell { position: relative; }
-  .cell.willclear::after { content: ""; position: absolute; inset: 0; border-radius: 6px; background: rgba(0,0,0,.55); }
-  .cell.clearing { transform: scale(.6); opacity: 0; transition: opacity .25s, transform .25s; }
-  #tray { width: var(--board); flex: 1; display: flex; justify-content: space-around; align-items: center; min-height: 150px; }
-  .slot { width: 32%; height: 140px; touch-action: none; display: flex; align-items: center; justify-content: center; }
-  .piece { display: grid; gap: 3px; }
-  .piece .b, #ghost .b { border-radius: 5px; }
-  .piece.nofit { opacity: .35; }
-  #ghost { will-change: transform; position: fixed; left: 0; top: 0; display: grid; gap: 3px; pointer-events: none; z-index: 5; }
-  .c0 { background: transparent !important; }
-  .c1 { background: var(--c1, #ff8a80); } .c2 { background: var(--c2, #ffd166); } .c3 { background: var(--c3, #7bd389); }
-  .c4 { background: var(--c4, #6ec6ff); } .c5 { background: var(--c5, #b39ddb); } .c6 { background: var(--c6, #ffab91); } .c7 { background: var(--c7, #80deea); }
-  #over { position: fixed; inset: 0; background: rgba(18,26,48,.85); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; z-index: 10; }
-  #over.show { display: flex; }
-  #over h2 { margin: 0; font-size: 30px; }
-  #over p { margin: 0; font-size: 22px; }
-  #over button { width: auto; height: auto; padding: 16px 32px; font-size: 24px; background: #7bd389; color: #12301a; font-weight: 700; }
-  #menu { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-          padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); text-align: center; }
-  #menu.hide { display: none; }
-  .logo { display: grid; grid-template-columns: repeat(3, 34px); gap: 5px; }
-  .logo div { height: 34px; border-radius: 8px; }
-  #menu h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 1px; }
-  .trophy { background: var(--btn); border-radius: 18px; padding: 12px 34px; font-size: 18px; }
-  .trophy b { display: block; font-size: 40px; color: #ffd166; }
-  .stats { display: flex; gap: 10px; }
-  .stats div { background: var(--cell); border-radius: 14px; padding: 8px 12px; font-size: 13px; opacity: .9; min-width: 84px; }
-  .stats b { display: block; font-size: 22px; }
-  #menu button { width: 260px; height: auto; padding: 14px; font-size: 20px; }
-  #menu button.big { background: #7bd389; color: #12301a; font-weight: 800; font-size: 26px; padding: 18px; }
-  #help { max-width: 300px; font-size: 17px; line-height: 1.4; margin: 0; opacity: .9; }
-  #over .nb { color: #ffd166; font-size: 26px; font-weight: 800; }
-  #over button.menu { background: var(--btn); color: #eef1fb; }
-  #amb { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-  header, #board, #tray { position: relative; z-index: 1; }
-  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
-  .pop { position: fixed; font-size: 32px; font-weight: 800; pointer-events: none; z-index: 6; transition: transform .8s, opacity .8s; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: #141a2e; color: #eef1fb; font-family: -apple-system, system-ui, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 100vh;
+         padding: calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 20px); }
+  h1 { margin: 0 0 6px; font-size: 40px; }
+  a { display: flex; align-items: center; gap: 18px; width: min(100%, 420px); padding: 18px; border-radius: 22px; text-decoration: none; color: inherit;
+      box-shadow: 0 5px 0 rgba(0,0,0,.35); }
+  a:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  #b { background: #2c3760; }
+  #f { background: linear-gradient(#1f4b90, #0a1438); }
+  .pic { width: 96px; height: 96px; flex: none; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .grid i { border-radius: 6px; }
+  b { display: block; font-size: 30px; }
+  span { font-size: 17px; opacity: .85; }
 </style>
 </head>
 <body>
-<header>
-  <div><div class="score" id="score">0</div><div class="best">Recorde: <span id="best">0</span></div><div class="combo" id="combo"></div></div>
-  <div class="btns"><button id="sound" aria-label="Som">🔊</button><button id="home" aria-label="Menu">🏠</button></div>
-</header>
-<div id="board"></div>
-<div id="tray"><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
-<canvas id="amb"></canvas>
-<canvas id="fx"></canvas>
-<div id="over"><h2>Acabou o espaço!</h2><p>Pontos: <b id="final">0</b></p><div class="nb" id="newbest"></div>
-  <button id="again">Jogar de novo</button><button id="toMenu" class="menu">🏠 Menu</button></div>
-<div id="menu">
-  <div class="logo"><div class="c1"></div><div class="c2"></div><div></div><div></div><div class="c3"></div><div class="c4"></div><div class="c5"></div><div class="c6"></div><div class="c7"></div></div>
-  <h1>Blocos</h1>
-  <div class="trophy">🏆 Recorde<b id="mBest">0</b></div>
-  <div class="stats"><div><b id="sGames">0</b>partidas</div><div><b id="sLines">0</b>linhas</div><div><b id="sCombo">0</b>maior combo</div></div>
-  <button id="mContinue" class="big">▶ Continuar</button>
-  <button id="mNew">Novo jogo</button>
-  <button id="mSound"></button>
-  <button id="mVibe"></button>
-  <button id="mAmb"></button>
-  <button id="mHelp">❓ Como jogar</button>
-  <p id="help" hidden>Arraste as peças para o tabuleiro. Encha uma linha ou coluna e ela some! Apague outra em até 3 jogadas para fazer combo e ganhar mais pontos.</p>
-</div>
+<h1>🎮 Jogos</h1>
+<a id="b" href="blocos/">
+  <div class="pic grid">
+    <i style="background:#ff6b6b"></i><i style="background:#ffd166"></i><i></i>
+    <i style="background:#06d6a0"></i><i style="background:#4dabf7"></i><i style="background:#b197fc"></i>
+    <i></i><i style="background:#ff922b"></i><i style="background:#4dabf7"></i>
+  </div>
+  <div><b>Blocos</b><span id="bBest"></span></div>
+</a>
+<a id="f" href="foguete/">
+  <svg class="pic" viewBox="0 0 100 100">
+    <circle cx="20" cy="18" r="1.5" fill="#fff"/><circle cx="80" cy="30" r="1.2" fill="#fff"/><circle cx="70" cy="10" r="1" fill="#fff"/><circle cx="15" cy="60" r="1" fill="#fff"/>
+    <path d="M42 78 L58 78 L50 96 Z" fill="#ffa23a"/>
+    <path d="M40 58 L28 80 L40 76 Z M60 58 L72 80 L60 76 Z" fill="#d6312f"/>
+    <rect x="40" y="30" width="20" height="48" fill="#eef1f6"/>
+    <path d="M40 30 Q40 16 50 6 Q60 16 60 30 Z" fill="#d6312f"/>
+    <circle cx="50" cy="42" r="5" fill="#2b6cb0" stroke="#8a94a6" stroke-width="2"/>
+  </svg>
+  <div><b>Foguete</b><span id="fBest"></span></div>
+</a>
 <script>
-const N = 8;
-const SHAPES = [
-  ["#"], ["##"], ["#","#"], ["###"], ["#","#","#"], ["####"], ["#","#","#","#"], ["#####"], ["#","#","#","#","#"],
-  ["##","##"], ["###","###","###"], ["###","###"], ["##","##","##"],
-  ["##","#."], ["##",".#"], ["#.","##"], [".#","##"],
-  ["#.","#.","##"], [".#",".#","##"], ["##","#.","#."], ["##",".#",".#"], ["###","#.."], ["###","..#"], ["#..","###"], ["..#","###"],
-  ["#..","#..","###"], ["..#","..#","###"], ["###","#..","#.."], ["###","..#","..#"],
-  ["###",".#."], [".#.","###"], ["#.","##","#."], [".#","##",".#"],
-  ["##.",".##"], [".##","##."], ["#.","##",".#"], [".#","##","#."],
-].map(rows => rows.flatMap((r, y) => [...r].flatMap((ch, x) => ch === "#" ? [[x, y]] : [])));
-
-const $ = id => document.getElementById(id);
-const boardEl = $("board"), slots = [...document.querySelectorAll(".slot")];
-let stats = JSON.parse(localStorage.stats || "{}"), startBest = 0;
-let board, tray, score, combo = 0, miss = 0, best = +localStorage.best || 0, soundOn = localStorage.sound !== "off";
-let cell = 40, audio;
-
-const cells = [];
-for (let i = 0; i < N * N; i++) { const d = document.createElement("div"); d.className = "cell"; boardEl.appendChild(d); cells.push(d); }
-
-function size() {
-  const b = Math.min(innerWidth - 24, (innerHeight - 260) * 1, 520);
-  document.documentElement.style.setProperty("--board", b + "px");
-  cell = (b - 12 - 7 * 3) / 8;
-  drawTray();
-}
-
-const dims = p => [Math.max(...p.cells.map(c => c[0])) + 1, Math.max(...p.cells.map(c => c[1])) + 1];
-const fits = (p, x, y) => p.cells.every(([cx, cy]) => { const X = x + cx, Y = y + cy; return X >= 0 && Y >= 0 && X < N && Y < N && !board[Y * N + X]; });
-const fitsAnywhere = p => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(p, x, y)) return true; return false; };
-const randPiece = () => ({ cells: SHAPES[Math.floor(Math.random() * SHAPES.length)], color: 1 + Math.floor(Math.random() * 7) });
-
-function newTray() {
-  // gentler than pure random: try to deal at least one piece that fits
-  for (let t = 0; t < 30; t++) { tray = [randPiece(), randPiece(), randPiece()]; if (tray.some(fitsAnywhere)) return; }
-}
-
-function pieceEl(p, size) {
-  const [w, h] = dims(p), el = document.createElement("div");
-  el.className = "piece"; el.style.gridTemplateColumns = `repeat(${w}, ${size}px)`; el.style.gridTemplateRows = `repeat(${h}, ${size}px)`;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const b = document.createElement("div");
-    b.className = "b c" + (p.cells.some(c => c[0] === x && c[1] === y) ? p.color : 0);
-    el.appendChild(b);
-  }
-  return el;
-}
-
-function drawBoard() { board.forEach((v, i) => cells[i].className = "cell" + (v ? " c" + v : "")); }
-slots.forEach((s, i) => s.addEventListener("pointerdown", e => tray[i] && startDrag(e, i)));
-function drawTray() {
-  if (!tray) return;
-  slots.forEach((s, i) => {
-    s.innerHTML = "";
-    const p = tray[i]; if (!p) return;
-    const el = pieceEl(p, Math.min(cell * .55, 26));
-    if (!fitsAnywhere(p)) el.classList.add("nofit");
-    s.appendChild(el);
-  });
-}
-// ---- scenery: background and colors change as the score of the current game grows ----
-const THEMES = [
-  { at: 0, name: "Noite 🌙", fx: { n: 16, dir: 0, sp: [.1, .3], col: ["#ffe98a"], sz: [2, 3.5], tw: 1, glow: 1 }, p: ["#ff8a80", "#ffd166", "#7bd389", "#6ec6ff", "#b39ddb", "#ffab91", "#80deea"], bg: "#1b2440", board: "#121a30", cell: "#222c4c", btn: "#2c3760" },
-  { at: 300, name: "Oceano 🌊", fx: { n: 18, dir: -1, sp: [.3, .8], col: ["rgba(255,255,255,.45)"], sz: [3, 9], ring: 1, sway: 1 }, p: ["#4dd0e1", "#80cbc4", "#b2ebf2", "#64b5f6", "#ffe082", "#f48fb1", "#a5d6a7"], bg: "#0f3b4c", board: "#0a2833", cell: "#14495c", btn: "#1d5a70",
-    pat: "radial-gradient(circle at 20% 30%, rgba(255,255,255,.07) 0 18px, transparent 19px), radial-gradient(circle at 80% 70%, rgba(255,255,255,.06) 0 28px, transparent 29px), radial-gradient(circle at 60% 12%, rgba(255,255,255,.05) 0 10px, transparent 11px)", size: "220px 260px" },
-  { at: 800, name: "Floresta 🌳", fx: { n: 12, dir: 1, sp: [.4, .9], em: ["🍃", "🍂", "🍃"], sz: [22, 34], sway: 1, rot: 1 }, p: ["#aed581", "#dce775", "#81c784", "#ffcc80", "#fff59d", "#ffab91", "#80cbc4"], bg: "#1d3b2a", board: "#13281c", cell: "#244a35", btn: "#2d5a41",
-    pat: "repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 14px, transparent 14px 28px)" },
-  { at: 1500, name: "Pôr do sol 🌅", fx: { n: 16, dir: -1, sp: [.15, .4], col: ["#ffcf8a", "#ffe0b2"], sz: [1.5, 3], tw: 1, glow: 1 }, p: ["#ffb74d", "#ff8a65", "#f06292", "#ffd54f", "#ce93d8", "#ffcc80", "#f8bbd0"], bg: "#4a2545", board: "#2e1730", cell: "#5a2f55", btn: "#6b3a63",
-    pat: "linear-gradient(180deg, #3a2160 0%, #7a3b55 60%, #b0573f 100%)" },
-  { at: 2500, name: "Vulcão 🔥", fx: { n: 26, dir: -1, sp: [.6, 1.4], col: ["#ff6d00", "#ffab40", "#ff3d00"], sz: [1.5, 3.5], tw: 1, glow: 1, sway: 1 },
-    p: ["#ffb74d", "#ffd54f", "#ff8a65", "#fff176", "#80deea", "#f48fb1", "#ffe0b2"], bg: "#3a1410", board: "#220b08", cell: "#4a1d17", btn: "#5c251d",
-    pat: "radial-gradient(ellipse at 50% 115%, rgba(255,90,0,.4), transparent 60%)" },
-  { at: 4000, name: "Espaço 🚀", fx: { n: 30, dir: 0, sp: [.02, .08], col: ["#ffffff", "#bbdefb"], sz: [1, 2.2], tw: 1, glow: 1 }, p: ["#e1f5fe", "#b388ff", "#82b1ff", "#84ffff", "#ff80ab", "#ffff8d", "#b9f6ca"], bg: "#0b0d1a", board: "#05060d", cell: "#171a2e", btn: "#22263f",
-    pat: "radial-gradient(rgba(255,255,255,.55) 1px, transparent 1.6px), radial-gradient(rgba(255,255,255,.3) 1px, transparent 1.6px)", size: "60px 60px, 37px 37px", pos: "0 0, 18px 25px" },
-  { at: 6000, name: "Doce 🍬", fx: { n: 10, dir: -1, sp: [.3, .6], em: ["🍬", "🍭", "💗"], sz: [24, 34], sway: 1 }, p: ["#f8bbd0", "#fff59d", "#b2dfdb", "#e1bee7", "#ffccbc", "#c5e1a5", "#b3e5fc"], bg: "#4a1f3d", board: "#2f1227", cell: "#5c2a4d", btn: "#6e335c",
-    pat: "radial-gradient(rgba(255,255,255,.07) 6px, transparent 7px)", size: "40px 40px" },
-  { at: 8500, name: "Arco-íris 🌈", fx: { n: 14, dir: -1, sp: [.3, .7], em: ["✨"], sz: [18, 28], tw: 1, sway: 1 }, p: ["#ff5252", "#ffab40", "#ffee58", "#69f0ae", "#40c4ff", "#b388ff", "#ff4081"], bg: "#26254a", board: "#17162f", cell: "#33325e", btn: "#3f3d70",
-    pat: "linear-gradient(135deg, rgba(255,138,128,.18), rgba(255,209,102,.18), rgba(123,211,137,.18), rgba(110,198,255,.18), rgba(179,157,219,.18))" },
-];
-let theme = null;
-function applyTheme(announce) {
-  const t = THEMES.filter(t => score >= t.at).pop();
-  if (t === theme) return;
-  const css = document.documentElement.style;
-  css.setProperty("--bg", t.bg); css.setProperty("--boardbg", t.board); css.setProperty("--cell", t.cell); css.setProperty("--btn", t.btn);
-  t.p.forEach((c, k) => css.setProperty("--c" + (k + 1), c)); // pieces change tones too
-  css.setProperty("--pat", t.pat || "none"); css.setProperty("--size", t.size || "auto"); css.setProperty("--pos", t.pos || "0 0");
-  document.querySelector('meta[name="theme-color"]').content = t.bg;
-  if (announce && theme && t.at > theme.at) toast("Novo cenário: " + t.name);
-  theme = t; ambReset();
-}
-function toast(text) {
-  document.querySelectorAll(".toast").forEach(t => t.remove());
-  const el = document.createElement("div"); el.className = "toast"; el.textContent = text; document.body.appendChild(el);
-  setTimeout(() => el.style.opacity = "0", 2200); setTimeout(() => el.remove(), 2900);
-}
-
-function drawScore() {
-  applyTheme(true);
-  $("score").textContent = score; $("best").textContent = best;
-  $("combo").textContent = combo ? `🔥 Combo x${combo} · ${3 - miss} ${3 - miss === 1 ? "jogada" : "jogadas"}` : "";
-}
-
-function save() { localStorage.game = JSON.stringify({ board, tray, score, combo, miss, startBest }); localStorage.best = best; localStorage.stats = JSON.stringify(stats); }
-
-function newGame() {
-  board = Array(N * N).fill(0); score = 0; combo = 0; miss = 0; startBest = best; newTray();
-  $("over").classList.remove("show"); drawBoard(); drawTray(); drawScore(); save();
-}
-
-// ---- drag ----
-let drag = null;
-const LIFT = 90; // piece floats above the finger so the finger doesn't hide it
-function startDrag(e, i) {
-  e.preventDefault(); unlockAudio();
-  if (drag) return; // a second finger must not start another drag (it left a stuck piece on screen)
-  const p = tray[i], ghost = pieceEl(p, cell); ghost.id = "ghost"; ghost.style.gap = "3px";
-  document.body.appendChild(ghost);
-  slots[i].firstChild.style.visibility = "hidden";
-  const [w, h] = dims(p);
-  drag = { i, p, ghost, w, h, x: -1, y: -1, id: e.pointerId };
-  moveDrag(e);
-}
-function moveDrag(e) {
-  if (!drag || e.pointerId !== drag.id) return;
-  const gw = drag.w * cell + (drag.w - 1) * 3, gh = drag.h * cell + (drag.h - 1) * 3;
-  const left = e.clientX - gw / 2, top = e.clientY - gh - LIFT;
-  drag.ghost.style.transform = `translate(${left}px, ${top}px)`;
-  const r = boardEl.getBoundingClientRect(), step = cell + 3;
-  // magnet: take the closest spot that fits within one cell of where the piece floats
-  const fx = (left - r.left - 6) / step, fy = (top - r.top - 6) / step;
-  let x = -1, y = -1, bestD = 1.01;
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    const cx = Math.round(fx) + dx, cy = Math.round(fy) + dy, d = (cx - fx) ** 2 + (cy - fy) ** 2;
-    if (d < bestD && fits(drag.p, cx, cy)) { bestD = d; x = cx; y = cy; }
-  }
-  const ok = x >= 0;
-  drag.x = ok ? x : -1; drag.y = ok ? y : -1;
-  cells.forEach(c => c.classList.remove("hint", "willclear"));
-  if (!ok) return;
-  drag.p.cells.forEach(([cx, cy]) => cells[(y + cy) * N + x + cx].classList.add("hint"));
-  // show which rows/columns this drop would clear
-  const saved = board.slice();
-  drag.p.cells.forEach(([cx, cy]) => board[(y + cy) * N + x + cx] = drag.p.color);
-  const { rows, cols } = fullLines(); board = saved;
-  rows.forEach(r => { for (let j = 0; j < N; j++) cells[r * N + j].classList.add("willclear"); });
-  cols.forEach(c => { for (let j = 0; j < N; j++) cells[j * N + c].classList.add("willclear"); });
-}
-function endDrag(e) {
-  if (!drag || (e && e.pointerId !== drag.id)) return;
-  const { i, p, x, y, ghost } = drag; drag = null; ghost.remove();
-  cells.forEach(c => c.classList.remove("hint", "willclear"));
-  if (x < 0) { drawTray(); return; }
-  p.cells.forEach(([cx, cy]) => board[(y + cy) * N + x + cx] = p.color);
-  score += p.cells.length; tray[i] = null;
-  drawBoard(); beep(330, .08); vibrate(50);
-  clearLines(x, y);
-}
-addEventListener("pointermove", moveDrag, { passive: false });
-addEventListener("pointerup", endDrag);
-addEventListener("pointercancel", endDrag);
-
-function fullLines() {
-  const rows = [], cols = [];
-  for (let k = 0; k < N; k++) {
-    if ([...Array(N).keys()].every(j => board[k * N + j])) rows.push(k);
-    if ([...Array(N).keys()].every(j => board[j * N + k])) cols.push(k);
-  }
-  return { rows, cols };
-}
-
-function clearLines(px, py) {
-  const { rows, cols } = fullLines(), n = rows.length + cols.length, gone = new Set();
-  rows.forEach(r => { for (let j = 0; j < N; j++) gone.add(r * N + j); });
-  cols.forEach(c => { for (let j = 0; j < N; j++) gone.add(j * N + c); });
-  if (n) {
-    combo = combo + 1; miss = 0; // combo goes on if this clear came within 3 moves of the last one
-    stats.lines = (stats.lines || 0) + n; stats.combo = Math.max(stats.combo || 0, combo);
-    const pts = 10 * n * n * combo; score += pts;
-    burst(gone); vibrate([120, 80, 120]);
-    gone.forEach(k => cells[k].classList.add("clearing"));
-    [523, 659, 784].slice(0, Math.min(n, 3)).forEach((f, k) => setTimeout(() => beep(f, .15), k * 90));
-    pop("+" + pts, combo > 1 ? "Combo x" + combo + "!" : "");
-    setTimeout(() => { gone.forEach(k => { board[k] = 0; cells[k].classList.remove("clearing"); }); drawBoard(); after(); }, 280);
-  } else { if (++miss >= 3) combo = 0; after(); }
-}
-
-function after() {
-  if (score > best) best = score;
-  if (tray.every(p => !p)) newTray();
-  drawTray(); drawScore(); save();
-  if (!tray.some(p => p && fitsAnywhere(p))) setTimeout(showOver, 500);
-}
-function showOver() {
-  $("final").textContent = score;
-  $("newbest").textContent = score > startBest ? "🏆 Novo recorde!" : "";
-  $("over").classList.add("show");
-}
-
-function pop(text, sub) {
-  const el = document.createElement("div"), r = boardEl.getBoundingClientRect();
-  el.className = "pop"; el.textContent = text;
-  if (sub) { const s = document.createElement("div"); s.textContent = sub; s.style.fontSize = "24px"; s.style.color = "#ffd166"; el.appendChild(s); } el.style.left = r.left + r.width / 2 - 30 + "px"; el.style.top = r.top + r.height / 2 - 20 + "px";
-  document.body.appendChild(el);
-  requestAnimationFrame(() => { el.style.transform = "translateY(-60px)"; el.style.opacity = "0"; });
-  setTimeout(() => el.remove(), 900);
-}
-
-// ---- fireworks: colored sparks fly out of every cleared cell ----
-const fx = $("fx"), ctx = fx.getContext("2d");
-let sparks = [];
-function burst(keys) {
-  keys.forEach(k => {
-    const r = cells[k].getBoundingClientRect(), col = theme.p[board[k] - 1] || "#fff";
-    for (let i = 0; i < 7; i++) {
-      const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 5;
-      sparks.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2.5, life: 1, col, s: 3 + Math.random() * 3 });
-    }
-  });
-  if (sparks.length === keys.size * 7) requestAnimationFrame(tick); // start the loop only if it wasn't running
-}
-function tick() {
-  const dpr = devicePixelRatio || 1;
-  if (fx.width !== innerWidth * dpr) { fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
-  sparks = sparks.filter(p => (p.life -= .016) > 0);
-  sparks.forEach(p => {
-    p.x += p.vx; p.y += p.vy; p.vy += .15; p.vx *= .98;
-    ctx.globalAlpha = p.life; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (.5 + p.life / 2), 0, 7); ctx.fill();
-  });
-  if (sparks.length) requestAnimationFrame(tick); else ctx.clearRect(0, 0, innerWidth, innerHeight);
-}
-
-// ---- soft sound (iOS needs a touch before audio can start) ----
-// "playback" makes iOS play even with the silent switch on (Safari 16.4+)
-if (navigator.audioSession) navigator.audioSession.type = "playback";
-function unlockAudio() {
-  if (!audio) {
-    try {
-      audio = new (window.AudioContext || window.webkitAudioContext)();
-      const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0); // iOS unlock
-    } catch (_) {}
-  }
-  if (audio && audio.state !== "running") audio.resume(); // "suspended" or iOS "interrupted"
-}
-addEventListener("touchend", unlockAudio);
-addEventListener("click", unlockAudio);
-function beep(f, d) {
-  if (!soundOn || !audio) return;
-  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-  o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
-  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .12);
-}
-function drawSound() {
-  $("sound").textContent = soundOn ? "🔊" : "🔇"; $("mSound").textContent = soundOn ? "🔊 Som: ligado" : "🔇 Som: desligado";
-  $("mVibe").textContent = vibeOn ? "📳 Vibrar: ligado" : "📴 Vibrar: desligado";
-}
-// ---- vibration: Android has navigator.vibrate; iPhone (iOS 18+) gives a light tap when a switch checkbox is toggled ----
-let vibeOn = localStorage.vibe !== "off";
-function vibrate(ms) {
-  if (!vibeOn) return;
-  if (navigator.vibrate) { navigator.vibrate(ms); return; }
-  const l = document.createElement("label"), i = document.createElement("input");
-  i.type = "checkbox"; i.setAttribute("switch", ""); l.appendChild(i); l.style.display = "none";
-  document.head.appendChild(l); l.click(); l.remove();
-}
-$("mVibe").onclick = () => { vibeOn = !vibeOn; localStorage.vibe = vibeOn ? "on" : "off"; drawSound(); vibrate(200); };
-$("sound").onclick = $("mSound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
-
-const playable = () => score > 0 && tray.some(p => p && fitsAnywhere(p));
-function showMenu() {
-  $("over").classList.remove("show");
-  $("mBest").textContent = best; $("sGames").textContent = stats.games || 0;
-  $("sLines").textContent = stats.lines || 0; $("sCombo").textContent = stats.combo ? "x" + stats.combo : "0";
-  $("mContinue").hidden = !playable();
-  $("mNew").className = playable() ? "" : "big"; $("mNew").textContent = playable() ? "Novo jogo" : "▶ Jogar";
-  $("menu").classList.remove("hide");
-}
-function startNew() { stats.games = (stats.games || 0) + 1; newGame(); $("menu").classList.add("hide"); unlockAudio(); }
-$("mNew").onclick = $("again").onclick = startNew;
-$("mContinue").onclick = () => { $("menu").classList.add("hide"); unlockAudio(); };
-$("home").onclick = $("toMenu").onclick = showMenu;
-// ---- ambient effects of each scenery (slow, soft, behind the board) ----
-const amb = $("amb"), actx = amb.getContext("2d");
-let ambOn = localStorage.amb !== "off", ambParts = [], ambRun = false;
-const rnd = (a, b) => a + Math.random() * (b - a);
-function ambSpawn(f, anywhere) {
-  const W = innerWidth, H = innerHeight;
-  return { x: rnd(0, W), y: anywhere || !f.dir ? rnd(0, H) : f.dir < 0 ? H + 20 : -20, v: rnd(...f.sp), s: rnd(...f.sz),
-           ph: rnd(0, 6.3), col: f.col && f.col[Math.floor(Math.random() * f.col.length)], em: f.em && f.em[Math.floor(Math.random() * f.em.length)],
-           a: rnd(0, 6.3), drift: rnd(-.15, .15) };
-}
-function ambReset() {
-  ambParts = ambOn && theme.fx ? Array.from({ length: theme.fx.n }, () => ambSpawn(theme.fx, true)) : [];
-  if (!ambParts.length) actx.clearRect(0, 0, amb.width, amb.height);
-  if (ambParts.length && !ambRun) { ambRun = true; requestAnimationFrame(ambTick); }
-}
-function ambTick(t) {
-  const f = theme.fx, dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
-  if (!ambParts.length || !f) { ambRun = false; return; }
-  if (amb.width !== W * dpr || amb.height !== H * dpr) { amb.width = W * dpr; amb.height = H * dpr; }
-  actx.setTransform(dpr, 0, 0, dpr, 0, 0); actx.clearRect(0, 0, W, H);
-  ambParts.forEach((p, i) => {
-    p.y += f.dir * p.v; p.x += p.drift + (f.sway ? Math.sin(t / 900 + p.ph) * .4 : 0);
-    if (!f.dir) { p.y += Math.sin(t / 1500 + p.ph) * p.v; p.x += Math.cos(t / 1700 + p.ph) * p.v; }
-    if (p.y < -30 || p.y > H + 30 || p.x < -30 || p.x > W + 30) ambParts[i] = p = ambSpawn(f, !f.dir);
-    actx.globalAlpha = .55 * (f.tw ? .35 + .65 * Math.abs(Math.sin(t / 1100 + p.ph)) : 1);
-    if (p.em) {
-      actx.save(); actx.translate(p.x, p.y); if (f.rot) actx.rotate(Math.sin(t / 1000 + p.ph) * .6);
-      actx.font = p.s + "px sans-serif"; actx.textAlign = "center"; actx.fillText(p.em, 0, 0); actx.restore();
-    } else if (f.ring) {
-      actx.strokeStyle = p.col; actx.lineWidth = 1.5; actx.beginPath(); actx.arc(p.x, p.y, p.s, 0, 7); actx.stroke();
-    } else {
-      actx.fillStyle = p.col; actx.shadowColor = p.col; actx.shadowBlur = f.glow ? p.s * 4 : 0;
-      actx.beginPath(); actx.arc(p.x, p.y, p.s, 0, 7); actx.fill(); actx.shadowBlur = 0;
-    }
-  });
-  requestAnimationFrame(ambTick);
-}
-function drawAmb() { $("mAmb").textContent = ambOn ? "✨ Efeitos: ligado" : "✨ Efeitos: desligado"; }
-$("mAmb").onclick = () => { ambOn = !ambOn; localStorage.amb = ambOn ? "on" : "off"; drawAmb(); ambReset(); };
-drawAmb();
-$("mHelp").onclick = () => $("help").hidden = !$("help").hidden;
-
-// ---- start ----
-try { const g = JSON.parse(localStorage.game); board = g.board; tray = g.tray; score = g.score; combo = g.combo || 0; miss = g.miss || 0; startBest = g.startBest ?? best; } catch (_) {}
-if (!board || board.length !== N * N) newGame();
-size(); drawBoard(); drawScore(); drawSound();
-showMenu();
-addEventListener("resize", size);
+const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const best = +(localStorage.best || 0);
+document.getElementById("bBest").textContent = best ? "🏆 Recorde: " + nf.format(best) : "Encaixe as peças";
+let fg = null;
+try { fg = JSON.parse(localStorage.fg); } catch (_) {}
+const h = fg && fg.best || 0;
+document.getElementById("fBest").textContent = h ? "🏆 Recorde: " + (h < 1000 ? Math.floor(h) + " m" : nf.format(h / 1000) + " km") : "Voe até o espaço";
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-
-// iOS keeps home-screen apps alive in the background: when the app comes back, reload if a new version was published
-const page = () => fetch(location.pathname, { cache: "no-store" }).then(r => r.ok ? r.text() : null).catch(() => null);
-let loaded = page();
-document.addEventListener("visibilitychange", async () => {
-  if (document.visibilityState !== "visible" || drag) return;
-  const [was, now] = [await loaded, await page()];
-  if (!now) return;
-  if (was && now !== was) location.reload(); else loaded = Promise.resolve(now);
-});
+// installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
 </script>
 </body>
 </html>

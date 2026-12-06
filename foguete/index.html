@@ -66,7 +66,7 @@
 <canvas id="c"></canvas>
 <div class="top" id="bar">
   <div><div class="big"><i class="coin"></i><span id="coins">0</span></div><div class="lbl">Recorde <span id="best">0 m</span></div></div>
-  <div class="icons"><button id="snd">🔊</button><button id="vib">📳</button></div>
+  <div class="icons"><button id="home">🎮</button><button id="snd">🔊</button><button id="vib">📳</button></div>
 </div>
 <div class="top" id="hud">
   <div><div class="lbl">Altitude</div><div class="big" id="alt">0 m</div><div class="mid" id="spd">0 km/h</div><div id="fuel"><i id="fuelBar"></i></div></div>
@@ -156,6 +156,7 @@ function vibrate(ms) {
   document.head.appendChild(l); l.click(); l.remove();
 }
 function drawIcons() { $("snd").textContent = soundOn ? "🔊" : "🔇"; $("vib").textContent = vibeOn ? "📳" : "📴"; }
+$("home").onclick = () => location.href = "../";
 $("snd").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawIcons(); beep(660, .1); };
 $("vib").onclick = () => { vibeOn = !vibeOn; localStorage.vibe = vibeOn ? "on" : "off"; drawIcons(); vibrate(150); };
 
