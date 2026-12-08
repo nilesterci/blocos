@@ -56,7 +56,8 @@ const radius = k => Math.min(38, 6.5 * 1.17 ** (k - 1));
 let S = { balls: [], score: 0, best: 0, next: 1, hold: 1, games: 0 };
 try { Object.assign(S, JSON.parse(localStorage.bolota)); } catch (_) {}
 const save = () => { localStorage.bolota = JSON.stringify({ ...S, balls: S.balls.map(b => ({ x: b.x, y: b.y, k: b.k })) }); };
-const mk = (x, y, k) => ({ x, y, px: x, py: y, k, r: radius(k), age: 0, high: 0, pop: 0 });
+const mk = (x, y, k) => ({ x, y, px: x, py: y, k, r: radius(k), age: 0, high: 0, pop: 0, w: 0, wv: 0, vx0: 0, vy0: 0 });
+let drops = []; // little splashes when two balls join
 S.balls = (S.balls || []).map(b => mk(b.x, b.y, b.k));
 const maxK = () => S.balls.reduce((m, b) => Math.max(m, b.k), 3);
 // new balls: small ones, a bit bigger as the box grows (never above max/4, at most 32)
@@ -73,8 +74,8 @@ function newGame() {
 // ---------- physics: verlet + position constraints ----------
 function step(dt) {
   for (const b of S.balls) {
-    const vx = (b.x - b.px) * .995, vy = (b.y - b.py) * .995;
-    b.px = b.x; b.py = b.y; b.x += vx; b.y += vy + G * dt * dt; b.age += dt;
+    const vx = (b.x - b.px) * .995, vy = (b.y - b.py) * .995 + G * dt * dt;
+    b.px = b.x; b.py = b.y; b.x += vx; b.y += vy; b.age += dt; b.vx0 = vx; b.vy0 = vy;
     if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 4);
   }
   for (let it = 0; it < 6; it++) {
@@ -90,9 +91,18 @@ function step(dt) {
     }
     for (const b of S.balls) {
       if (b.x < b.r) b.x = b.r; else if (b.x > BW - b.r) b.x = BW - b.r;
-      if (b.y > BH - b.r) { b.y = BH - b.r; b.px = b.x - (b.x - b.px) * .8; } // floor friction
+      if (b.y > BH - b.r) { b.y = BH - b.r; b.px = b.x - (b.x - b.px) * .8; if (b.vy0 > .8) b.py = b.y + b.vy0 * .3; } // floor friction + small bounce
     }
   }
+  // jelly: what the bumps took away from the motion makes the ball squash, then it jiggles back (spring)
+  let plop = 0;
+  for (const b of S.balls) {
+    const cx = (b.x - b.px) - b.vx0, cy = (b.y - b.py) - b.vy0, hit = Math.hypot(cx, cy);
+    b.wv += hit * 1.4 * (Math.abs(cy) >= Math.abs(cx) ? 1 : -1);
+    b.wv += (-360 * b.w - 9 * b.wv) * dt; b.w = Math.max(-.28, Math.min(.28, b.w + b.wv * dt));
+    plop = Math.max(plop, hit);
+  }
+  if (plop > 1.6) bloop(140, 100, .08, .12);
   merges();
 }
 // two equal balls touching become one double ball, where they met
@@ -103,10 +113,12 @@ function merges() {
     if (a.k !== b.k || Math.hypot(b.x - a.x, b.y - a.y) > a.r + b.r + .4) continue;
     const m = mk((a.x + b.x) / 2, (a.y + b.y) / 2, a.k + 1);
     m.px = m.x - ((a.x - a.px) + (b.x - b.px)) / 2; m.py = m.y - ((a.y - a.py) + (b.y - b.py)) / 2;
-    m.pop = 1; m.age = 1; // already in play: counts for the top line right away
+    m.pop = 1; m.age = 1; m.wv = -3.5; // already in play: counts for the top line right away
     list.splice(j, 1); list.splice(i, 1, m);
+    for (let q = 0; q < 10; q++) { const an = Math.random() * 6.28, sp = 25 + Math.random() * 35;
+      drops.push({ x: m.x + Math.cos(an) * m.r * .8, y: m.y + Math.sin(an) * m.r * .8, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 20, k: m.k, t: .55 }); }
     S.score += 2 ** m.k; if (S.score > S.best) S.best = S.score;
-    beep(260 * 2 ** ((m.k - 1) / 6), .15); vibrate(30); hud();
+    const f = 260 * 2 ** ((m.k - 1) / 6); bloop(f * .6, f * 1.3, .14, .22); vibrate(30); hud();
     return merges(); // a merge can cause the next one
   }
 }
@@ -121,7 +133,7 @@ cv.addEventListener("pointerup", () => {
   if (over || cool > 0) return;
   const r = radius(S.hold), x = Math.max(r, Math.min(BW - r, aim));
   S.balls.push(mk(x, DROP_Y, S.hold));
-  S.hold = S.next; S.next = spawnK(); cool = .45; beep(330, .06);
+  S.hold = S.next; S.next = spawnK(); cool = .45; bloop(500, 380, .06, .12);
   save();
 });
 cv.addEventListener("pointercancel", () => { aiming = false; });
@@ -153,16 +165,42 @@ function resize() {
   ox = (W - BW * sc) / 2; oy = top + Math.max(0, (H - top - 24 - BH * sc) / 2);
 }
 addEventListener("resize", resize);
-function ball(k, x, y, r) {
-  const X = ox + x * sc, Y = oy + y * sc, R = r * sc, sh = Math.max(2, R * .08);
-  ctx.beginPath(); ctx.arc(X + sh, Y + sh, R, 0, 7); ctx.fillStyle = INK; ctx.fill();
-  ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); ctx.fillStyle = ballColor(k); ctx.fill();
-  ctx.lineWidth = Math.max(2, R * .09); ctx.strokeStyle = INK; ctx.stroke();
-  ctx.beginPath(); ctx.arc(X - R * .35, Y - R * .38, R * .16, 0, 7); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fill();
+// a jelly ball: round, squashed by its wobble (w) and flattened where it presses on walls and other balls (planes)
+function ball(k, x, y, r, w = 0, planes = []) {
+  const X = ox + x * sc, Y = oy + y * sc, R = r * sc, sh = Math.max(2, R * .08), n = 28, pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.2832, ux = Math.cos(a), uy = Math.sin(a);
+    let len = r * (1 + w * Math.cos(2 * a));
+    for (const [nx, ny, h] of planes) { const c = ux * nx + uy * ny; if (c > .05) len = Math.min(len, h / c); }
+    pts.push([X + ux * len * sc, Y + uy * len * sc]);
+  }
+  const path = (dx, dy) => {
+    ctx.beginPath();
+    const m = (p, q) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
+    let s0 = m(pts[n - 1], pts[0]); ctx.moveTo(s0[0], s0[1]);
+    for (let i = 0; i < n; i++) { const p = pts[i], e = m(p, pts[(i + 1) % n]); ctx.quadraticCurveTo(p[0] + dx, p[1] + dy, e[0], e[1]); }
+    ctx.closePath();
+  };
+  path(sh, sh); ctx.fillStyle = INK; ctx.fill();
+  path(0, 0); ctx.fillStyle = ballColor(k); ctx.fill();
+  ctx.lineWidth = Math.max(2, R * .09); ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.save(); ctx.translate(X, Y); ctx.scale(1 + w, 1 - w);
+  ctx.beginPath(); ctx.ellipse(-R * .38, -R * .4, R * .2, R * .13, -.6, 0, 7); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fill();
   const t = label(k);
   ctx.font = `${R * (t.length > 3 ? .55 : t.length > 2 ? .68 : .8)}px Bungee, Rubik, sans-serif`;
   ctx.fillStyle = darkText(k) ? INK : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(t, X, Y + R * .06);
+  ctx.fillText(t, 0, R * .06); ctx.restore();
+}
+// contact planes for drawing: drawn a bit bigger than the physics ball, so neighbours visibly press together
+const PUFF = 1.1;
+function planesOf(b) {
+  const D = b.r * PUFF, P = [[-1, 0, b.x], [1, 0, BW - b.x], [0, 1, BH - b.y]];
+  for (const o of S.balls) {
+    if (o === b) continue;
+    const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy), E = o.r * PUFF;
+    if (d > 0 && d < D + E) P.push([dx / d, dy / d, (d * d + D * D - E * E) / (2 * d)]);
+  }
+  return P;
 }
 let lastT = 0, acc = 0;
 function frame(t) {
@@ -182,9 +220,15 @@ function frame(t) {
     const r = radius(S.hold), x = Math.max(r, Math.min(BW - r, aim));
     ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(ox + x * sc, oy + (DROP_Y + r) * sc); ctx.lineTo(ox + x * sc, oy + bh); ctx.stroke();
-    ctx.globalAlpha = cool > 0 ? .4 : 1; ball(S.hold, x, DROP_Y, r); ctx.globalAlpha = 1;
+    ctx.globalAlpha = cool > 0 ? .4 : 1; ball(S.hold, x, DROP_Y, r, .04 * Math.sin(t / 260)); ctx.globalAlpha = 1;
   }
-  for (const b of S.balls) ball(b.k, b.x, b.y, b.r * (1 + b.pop * .12));
+  for (const b of S.balls) ball(b.k, b.x, b.y, b.r * PUFF * (1 + b.pop * .1), b.w, planesOf(b));
+  for (const d of drops) {
+    d.t -= dt; d.vy += 160 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    ctx.globalAlpha = Math.max(0, d.t / .55); ctx.beginPath(); ctx.arc(ox + d.x * sc, oy + d.y * sc, 1.6 * sc, 0, 7);
+    ctx.fillStyle = ballColor(d.k); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  drops = drops.filter(d => d.t > 0);
   // next ball, above the box on the right (outside, so it never hides the ball being aimed)
   const nR = 16, nX = ox + bw - nR, nY = oy - 14 - nR;
   ctx.font = "13px Bungee, Rubik, sans-serif"; ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
@@ -208,6 +252,14 @@ function beep(f, d) {
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
   o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .12);
+}
+let lastBloop = 0;
+function bloop(f1, f2, d, vol) {
+  if (!soundOn || !audio || audio.currentTime - lastBloop < .07) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = lastBloop = audio.currentTime;
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .12);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .15);
 }
 function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
 const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
