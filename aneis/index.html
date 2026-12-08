@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Quebra-Anéis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; --orange: #ff8a00; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); }
+  .money { font-family: Bungee, Rubik, sans-serif; font-size: 26px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); flex: 1; }
+  .coin { display: inline-block; width: .8em; height: .8em; border-radius: 50%; vertical-align: -.05em; margin-right: .25em;
+          background: radial-gradient(circle at 35% 35%, #fff6b0, #ffc400 55%, #c98a00); border: 2px solid var(--ink); }
+  .lvl { font-family: Bungee, Rubik, sans-serif; font-size: 15px; background: var(--ink); color: var(--lime); padding: 6px 12px; border-radius: 10px; transform: rotate(2deg); text-align: center; }
+  .bar { height: 6px; margin-top: 4px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--lime); }
+  #panel { position: fixed; left: 50%; width: min(100%, 560px); translate: -50% 0; bottom: 0; padding: 0 10px calc(env(safe-area-inset-bottom) + 12px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .up { font: inherit; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; padding: 8px 4px 0; box-shadow: 4px 4px 0 var(--ink);
+        display: flex; flex-direction: column; align-items: center; gap: 2px; overflow: hidden; cursor: pointer; }
+  .up:nth-child(1) { background: var(--cyan); transform: rotate(-2deg); }
+  .up:nth-child(2) { background: var(--pink); transform: rotate(1deg); color: #fff; }
+  .up:nth-child(3) { background: var(--yellow); transform: rotate(-1deg); }
+  .up:active:not(:disabled) { translate: 2px 2px; box-shadow: 2px 2px 0 var(--ink); }
+  .up:disabled { opacity: .55; cursor: default; }
+  .up svg { width: 44px; height: 44px; }
+  .up b { font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 13px; }
+  .up small { font-size: 11px; font-weight: 800; opacity: .8; min-height: 13px; }
+  .up .price { align-self: stretch; margin-top: 4px; background: var(--ink); color: var(--yellow); font-family: Bungee, Rubik, sans-serif; font-size: 14px; padding: 5px 0 6px; }
+  #banner { position: fixed; left: 50%; top: 40%; translate: -50% -50%; rotate: -3deg; font-family: Bungee, Rubik, sans-serif; text-align: center; font-size: 30px;
+            color: var(--yellow); background: var(--pink); border: 4px solid var(--ink); border-radius: 20px; padding: 14px 22px; box-shadow: 6px 6px 0 var(--ink);
+            pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: 3px 3px 0 var(--ink); }
+  #banner small { display: block; font-size: 18px; color: #fff; margin-top: 4px; }
+  #banner.show { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="money"><span class="coin"></span><span id="coins">0</span></div>
+  <div class="lvl"><span id="lvl">Fase 1</span><div class="bar"><i id="prog"></i></div></div>
+</div>
+<div id="panel">
+  <button class="up" id="bBall"><svg viewBox="0 0 44 44"><circle cx="20" cy="24" r="13" fill="#00d9ff" stroke="#160a2e" stroke-width="3"/><circle cx="16" cy="20" r="4" fill="#fff" opacity=".7"/>
+    <circle cx="34" cy="11" r="8" fill="#7dff1a" stroke="#160a2e" stroke-width="3"/><path d="M34 7v8M30 11h8" stroke="#160a2e" stroke-width="3" stroke-linecap="round"/></svg>
+    <b>+ Bola</b><small id="sBall"></small><span class="price" id="pBall"></span></button>
+  <button class="up" id="bMerge"><svg viewBox="0 0 44 44"><circle cx="12" cy="16" r="9" fill="#00d9ff" stroke="#160a2e" stroke-width="3"/><circle cx="32" cy="16" r="9" fill="#00d9ff" stroke="#160a2e" stroke-width="3"/>
+    <circle cx="22" cy="31" r="10" fill="#7dff1a" stroke="#160a2e" stroke-width="3"/></svg>
+    <b>Juntar</b><small id="sMerge"></small><span class="price" id="pMerge"></span></button>
+  <button class="up" id="bSpeed"><svg viewBox="0 0 44 44"><path d="M6 32a16 16 0 0 1 32 0" fill="none" stroke="#160a2e" stroke-width="9" stroke-linecap="round"/>
+    <path d="M6 32a16 16 0 0 1 32 0" fill="none" stroke="#ff1f6b" stroke-width="4" stroke-linecap="round"/><path d="M22 32l9-11" stroke="#160a2e" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="32" r="4" fill="#160a2e"/></svg>
+    <b>Velocidade</b><small id="sSpeed"></small><span class="price" id="pSpeed"></span></button>
+</div>
+<div id="banner"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const TAU = Math.PI * 2;
+// ball colors by level: each merge goes one step up
+const BALL = ["#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff1f6b", "#b04dff", "#ffffff", "#3dffc5"];
+const MAX_BALLS = 40, MAX_SPEED = 12;
+
+// ---------- state ----------
+let S = { coins: 0, lvl: 1, balls: [1], spd: 0, bought: 0, merges: 0 };
+try { Object.assign(S, JSON.parse(localStorage.aneis)); } catch (_) {}
+const save = () => { localStorage.aneis = JSON.stringify(S); };
+
+const costBall = () => Math.round(15 * 1.45 ** S.bought);
+const costMerge = () => Math.round(30 * 1.5 ** S.merges);
+const costSpeed = () => Math.round(40 * 1.65 ** S.spd);
+const damage = lv => 3 ** (lv - 1); // merging two balls (2×) into one worth 3×: always a gain
+const mergeLevel = () => { // lowest level that has a pair
+  const n = {};
+  for (const lv of S.balls) n[lv] = (n[lv] || 0) + 1;
+  const pairs = Object.keys(n).filter(k => n[k] >= 2).map(Number);
+  return pairs.length ? Math.min(...pairs) : 0;
+};
+
+// ---------- layout ----------
+let W, H, cx, cy, R, dpr;
+function layout() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const top = $("home").getBoundingClientRect().bottom + 8, bottom = $("panel").getBoundingClientRect().top - 8;
+  cx = W / 2; cy = (top + bottom) / 2;
+  const old = R;
+  R = Math.max(80, Math.min(W / 2 - 10, (bottom - top) / 2));
+  if (old && rings.length) buildRadii();
+  if (old) for (const b of balls) { b.x = cx + (b.x - cx) * R / old; b.y = cy + (b.y - cy) * R / old; }
+  bg = null;
+}
+
+// ---------- level ----------
+let rings = [], total = 0, broken = 0;
+function rand(seed) { return () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); }
+function buildLevel() {
+  const rnd = rand(S.lvl * 7919);
+  const n = Math.min(3 + Math.floor((S.lvl - 1) / 2), 7);
+  const base = 6 * 1.28 ** (S.lvl - 1);
+  rings = []; total = 0; broken = 0;
+  for (let i = 0; i < n; i++) {
+    const count = 6 + i * 2, hp = Math.round(base * (1 + i * 0.25));
+    const segs = [];
+    for (let k = 0; k < count; k++) {
+      // the first ring is always whole; outer rings come with a few holes
+      const alive = i === 0 || rnd() > 0.12;
+      segs.push({ hp: alive ? hp : 0, max: hp });
+      if (alive) total++;
+    }
+    rings.push({ segs, rot: rnd() * TAU, w: (i % 2 ? -1 : 1) * (0.12 + 0.05 * i) });
+  }
+  buildRadii();
+}
+function buildRadii() {
+  const r0 = R * 0.3, span = R * 0.93 - r0, step = span / rings.length;
+  rings.forEach((r, i) => { r.in = r0 + i * step; r.out = r.in + step * 0.6; });
+}
+
+// ---------- balls ----------
+let balls = [];
+const ballR = lv => R * 0.042 * (1 + 0.12 * (lv - 1));
+function spawn(lv) {
+  const a = Math.random() * TAU;
+  balls.push({ lv, x: cx, y: cy, vx: Math.cos(a), vy: Math.sin(a) });
+}
+function resetBalls() { balls = []; for (const lv of S.balls) spawn(lv); }
+
+// ---------- effects ----------
+let pops = [], boost = 0, hint = true;
+function pop(x, y, v) { if (pops.length < 60) pops.push({ x, y, v, t: 0 }); }
+
+// ---------- money ----------
+function earn(v, x, y) { S.coins += v; if (x != null) pop(x, y, v); }
+
+// ---------- physics ----------
+function hitRing(b, ring, br, d, prevD) {
+  if (d + br <= ring.in || d - br >= ring.out) return false;
+  const n = ring.segs.length, seg = TAU / n, gap = 0.035, m = br / Math.max(d, 1);
+  let phi = (Math.atan2(b.y - cy, b.x - cx) - ring.rot) % TAU;
+  if (phi < 0) phi += TAU;
+  const k0 = Math.floor(phi / seg);
+  for (const k of [k0, (k0 + 1) % n, (k0 + n - 1) % n]) {
+    const s = ring.segs[k];
+    if (s.hp <= 0) continue;
+    let a0 = k * seg + gap / 2, a1 = (k + 1) * seg - gap / 2;
+    let p = phi;
+    if (p < a0 - m - Math.PI) p += TAU; else if (p > a1 + m + Math.PI) p -= TAU;
+    if (p < a0 - m || p > a1 + m) continue;
+    // bounce: off the inner face, the outer face, or the segment's end
+    const nx = (b.x - cx) / d, ny = (b.y - cy) / d, vr = b.vx * nx + b.vy * ny;
+    if (prevD <= ring.in) { if (vr > 0) { b.vx -= 2 * vr * nx; b.vy -= 2 * vr * ny; } const r = ring.in - br - 0.5; b.x = cx + nx * r; b.y = cy + ny * r; }
+    else if (prevD >= ring.out) { if (vr < 0) { b.vx -= 2 * vr * nx; b.vy -= 2 * vr * ny; } const r = ring.out + br + 0.5; b.x = cx + nx * r; b.y = cy + ny * r; }
+    else { const tx = -ny, ty = nx, vt = b.vx * tx + b.vy * ty; b.vx -= 2 * vt * tx; b.vy -= 2 * vt * ty; b.x = b.px; b.y = b.py; }
+    const dmg = Math.min(damage(b.lv), s.hp);
+    s.hp -= dmg;
+    earn(Math.ceil(dmg), b.x, b.y);
+    if (s.hp <= 0) { broken++; earn(s.max); }
+    return true;
+  }
+  return false;
+}
+function nudge(b) { // a little randomness so no ball gets stuck in a loop
+  const a = (Math.random() - 0.5) * 0.16, c = Math.cos(a), s = Math.sin(a);
+  const vx = b.vx * c - b.vy * s, vy = b.vx * s + b.vy * c, l = Math.hypot(vx, vy);
+  b.vx = vx / l; b.vy = vy / l;
+}
+let clearing = 0;
+function step(dt) {
+  for (const r of rings) r.rot += r.w * dt;
+  const speed = R * (0.95 + 0.12 * S.spd) * (boost > 0 ? 1.8 : 1);
+  boost = Math.max(0, boost - dt);
+  for (const b of balls) {
+    const br = ballR(b.lv);
+    const steps = Math.max(1, Math.ceil(speed * dt / (br * 0.5)));
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      b.px = b.x; b.py = b.y;
+      const prevD = Math.hypot(b.x - cx, b.y - cy);
+      b.x += b.vx * speed * h; b.y += b.vy * speed * h;
+      let d = Math.hypot(b.x - cx, b.y - cy) || 0.01;
+      let hit = false;
+      for (const r of rings) if (hitRing(b, r, br, d, prevD)) { hit = true; break; }
+      d = Math.hypot(b.x - cx, b.y - cy) || 0.01;
+      if (d + br > R) {
+        const nx = (b.x - cx) / d, ny = (b.y - cy) / d, vr = b.vx * nx + b.vy * ny;
+        if (vr > 0) { b.vx -= 2 * vr * nx; b.vy -= 2 * vr * ny; }
+        b.x = cx + nx * (R - br); b.y = cy + ny * (R - br); hit = true;
+      }
+      if (hit) nudge(b);
+    }
+  }
+  for (const p of pops) p.t += dt;
+  pops = pops.filter(p => p.t < 0.9);
+  if (!clearing && broken >= total) {
+    clearing = 1.8;
+    const bonus = Math.round(40 * 1.35 ** (S.lvl - 1));
+    earn(bonus);
+    $("banner").innerHTML = `Fase ${S.lvl} completa!<small>+ ${fmt(bonus)} moedas</small>`;
+    $("banner").classList.add("show");
+  }
+  if (clearing && (clearing -= dt) <= 0) {
+    clearing = 0; S.lvl++; save();
+    $("banner").classList.remove("show");
+    buildLevel(); resetBalls();
+  }
+}
+
+// ---------- drawing ----------
+let bg = null;
+function drawBg() {
+  bg = document.createElement("canvas"); bg.width = cv.width; bg.height = cv.height;
+  const g = bg.getContext("2d"); g.scale(dpr, dpr);
+  const grad = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H));
+  grad.addColorStop(0, "#4a2391"); grad.addColorStop(1, "#1e0b40");
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  const rnd = rand(42), cols = ["#ff1f6b", "#ffe500", "#00d9ff", "#7dff1a", "#ff8a00"];
+  for (let i = 0; i < 70; i++) { // confetti
+    g.save(); g.translate(rnd() * W, rnd() * H); g.rotate(rnd() * TAU);
+    g.fillStyle = cols[i % cols.length]; g.globalAlpha = 0.35; g.fillRect(-4, -1.5, 8, 3); g.restore();
+  }
+  // arena
+  g.beginPath(); g.arc(cx, cy, R + 8, 0, TAU); g.fillStyle = "#160a2e"; g.fill();
+  g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fillStyle = "#331a66"; g.fill();
+}
+function segColor(f) { return f > 0.66 ? "#ffe500" : f > 0.33 ? "#ff8a00" : "#ff1f6b"; }
+function fmt(v) {
+  if (v < 10000) return Math.floor(v).toLocaleString("pt-BR");
+  const u = [[1e12, " tri"], [1e9, " bi"], [1e6, " mi"], [1e3, " mil"]].find(([n]) => v >= n);
+  return (v / u[0]).toLocaleString("pt-BR", { maximumFractionDigits: v / u[0] < 100 ? 1 : 0 }) + u[1];
+}
+function draw() {
+  if (!bg) drawBg();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bg, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = "#160a2e";
+  for (const r of rings) {
+    const n = r.segs.length, seg = TAU / n, gap = 0.035;
+    r.segs.forEach((s, k) => {
+      if (s.hp <= 0) return;
+      const a0 = r.rot + k * seg + gap / 2, a1 = r.rot + (k + 1) * seg - gap / 2;
+      ctx.beginPath(); ctx.arc(cx, cy, r.out, a0, a1); ctx.arc(cx, cy, r.in, a1, a0, true); ctx.closePath();
+      ctx.fillStyle = segColor(s.hp / s.max); ctx.fill(); ctx.stroke();
+    });
+  }
+  for (const b of balls) {
+    const br = ballR(b.lv);
+    ctx.beginPath(); ctx.arc(b.x, b.y, br, 0, TAU); ctx.fillStyle = BALL[(b.lv - 1) % BALL.length]; ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(b.x - br * 0.3, b.y - br * 0.3, br * 0.3, 0, TAU); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fill();
+    if (b.lv > 1) {
+      ctx.fillStyle = "#160a2e"; ctx.font = `900 ${Math.round(br * 1.1)}px Rubik, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(b.lv, b.x, b.y + br * 0.08);
+    }
+  }
+  ctx.font = `400 ${Math.round(R * 0.07)}px Bungee, Rubik, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 4;
+  for (const p of pops) {
+    ctx.globalAlpha = 1 - p.t / 0.9;
+    const y = p.y - p.t * R * 0.15;
+    ctx.strokeText("+" + fmt(p.v), p.x, y); ctx.fillStyle = "#7dff1a"; ctx.fillText("+" + fmt(p.v), p.x, y);
+  }
+  ctx.globalAlpha = 1;
+  if (hint) {
+    ctx.font = `400 ${Math.round(R * 0.075)}px Bungee, Rubik, sans-serif`; ctx.lineWidth = 5;
+    ctx.strokeText("Toque para acelerar", cx, cy); ctx.fillStyle = "#fff"; ctx.fillText("Toque para acelerar", cx, cy);
+  }
+}
+
+// ---------- panel ----------
+function ui() {
+  $("coins").textContent = fmt(S.coins);
+  $("lvl").textContent = "Fase " + S.lvl;
+  $("prog").style.width = (total ? 100 * broken / total : 0) + "%";
+  const full = S.balls.length >= MAX_BALLS, ml = mergeLevel(), fast = S.spd >= MAX_SPEED;
+  $("sBall").textContent = S.balls.length + " bola" + (S.balls.length > 1 ? "s" : "");
+  $("pBall").textContent = full ? "Máx." : fmt(costBall());
+  $("bBall").disabled = full || S.coins < costBall();
+  $("sMerge").textContent = ml ? `2× nível ${ml} → ${ml + 1}` : "falta um par";
+  $("pMerge").textContent = fmt(costMerge());
+  $("bMerge").disabled = !ml || S.coins < costMerge();
+  $("sSpeed").textContent = "nível " + S.spd;
+  $("pSpeed").textContent = fast ? "Máx." : fmt(costSpeed());
+  $("bSpeed").disabled = fast || S.coins < costSpeed();
+}
+$("bBall").onclick = () => {
+  const c = costBall(); if (S.coins < c || S.balls.length >= MAX_BALLS) return;
+  S.coins -= c; S.bought++; S.balls.push(1); spawn(1); save(); ui();
+};
+$("bMerge").onclick = () => {
+  const c = costMerge(), lv = mergeLevel(); if (!lv || S.coins < c) return;
+  S.coins -= c; S.merges++;
+  for (let i = 0; i < 2; i++) { S.balls.splice(S.balls.indexOf(lv), 1); balls.splice(balls.findIndex(b => b.lv === lv), 1); }
+  S.balls.push(lv + 1); spawn(lv + 1); save(); ui();
+};
+$("bSpeed").onclick = () => {
+  const c = costSpeed(); if (S.coins < c || S.spd >= MAX_SPEED) return;
+  S.coins -= c; S.spd++; save(); ui();
+};
+$("home").onclick = () => { save(); location.href = "../"; };
+cv.addEventListener("pointerdown", () => { boost = 1.5; hint = false; });
+
+// ---------- loop ----------
+let last = performance.now(), saveT = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  step(dt); draw(); ui();
+  if ((saveT += dt) > 3) { saveT = 0; save(); }
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", layout);
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+layout(); buildLevel(); resetBalls();
+document.fonts && document.fonts.ready.then(() => { bg = null; });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
