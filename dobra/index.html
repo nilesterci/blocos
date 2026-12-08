@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Dobra!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; display: flex; align-items: center; gap: 10px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  .score { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; line-height: 1.05; }
+  #score { font-size: 32px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  #best { font-size: 14px; color: var(--lime); }
+  #over { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.7); }
+  #over.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 28px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card p { margin: 8px 0 16px; font-size: 20px; font-weight: 900; }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 22px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 22px; box-shadow: 4px 4px 0 var(--ink); }
+  .card button:active, .sm:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="score"><div id="score">0</div><div id="best"></div></div>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="over"><div class="card"><h2>Acabaram<br>as jogadas!</h2><p id="final"></p><button id="again">Jogar de novo</button></div></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const N = 8, INK = "#160a2e";
+// tile colors by exponent (2 = k1, 4 = k2, ...)
+const COLOR = [null, "#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff1f6b", "#b04dff", "#3dffc5", "#4d7cff", "#ff5ab4", "#ffc400", "#ffffff"];
+const tileColor = k => COLOR[k] || ["#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff1f6b", "#b04dff"][k % 6];
+const darkText = k => ![5, 6, 8].includes(k);
+const label = k => k < 10 ? String(2 ** k) : k < 20 ? 2 ** (k - 10) + "K" : 2 ** (k - 20) + "M";
+
+// ---------- rules ----------
+// next tile in a chain: same as the last one, or its double; the first two must be equal
+const canAdd = (chain, k) => chain.length === 1 ? k === chain[0] : k === chain[chain.length - 1] || k === chain[chain.length - 1] + 1;
+// result: smallest power of two that covers the sum
+const resultK = chain => Math.ceil(Math.log2(chain.reduce((s, k) => s + 2 ** k, 0)) - 1e-9);
+console.assert(resultK([1, 1]) === 2 && resultK([1, 1, 1]) === 3 && resultK([1, 1, 2]) === 3 && resultK([3, 3, 4, 5]) === 6, "resultK");
+console.assert(canAdd([1], 1) && !canAdd([1], 2) && canAdd([1, 1], 2) && !canAdd([1, 1, 2], 1) && !canAdd([2, 2], 4), "canAdd");
+
+// ---------- state ----------
+let S = { grid: null, score: 0, best: 0, games: 0 };
+try { Object.assign(S, JSON.parse(localStorage.dobra)); } catch (_) {}
+const save = () => { localStorage.dobra = JSON.stringify(S); };
+const maxK = () => Math.max(...S.grid.flat());
+// new tiles: small numbers, a little bigger as the game grows (never above max/8)
+function spawnK() {
+  const top = Math.max(1, Math.min(6, (S.grid ? maxK() : 4) - 3));
+  let k = 1; while (k < top && Math.random() < .45) k++;
+  return k;
+}
+function newGame() {
+  S.grid = null; S.score = 0; S.games++;
+  S.grid = Array.from({ length: N }, () => Array.from({ length: N }, () => 1 + Math.floor(Math.random() * 3)));
+  if (!hasMove()) return newGame();
+  anim = S.grid.map(row => row.map(() => ({ y: 0, pop: 0 })));
+  save(); hud(); $("over").classList.remove("show");
+}
+const near = (a, b) => a !== b && Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
+function hasMove() {
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+    for (const [dr, dc] of [[0, 1], [1, -1], [1, 0], [1, 1]]) {
+      const rr = r + dr, cc = c + dc;
+      if (rr < N && cc >= 0 && cc < N && S.grid[rr][cc] === S.grid[r][c]) return true;
+    }
+  return false;
+}
+
+// ---------- layout ----------
+let W, H, cell, ox, oy, anim;
+function resize() {
+  const dpr = devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const top = document.querySelector(".top").getBoundingClientRect().bottom + 70;
+  const size = Math.min(W - 20, H - top - 30, 620);
+  cell = size / N; ox = (W - size) / 2; oy = top + Math.max(0, (H - top - 30 - size) / 2);
+}
+addEventListener("resize", resize);
+
+// ---------- input ----------
+let path = [];
+const chainKs = () => path.map(([r, c]) => S.grid[r][c]);
+function cellAt(e, strict) {
+  const x = (e.clientX - ox) / cell, y = (e.clientY - oy) / cell, c = Math.floor(x), r = Math.floor(y);
+  if (r < 0 || c < 0 || r >= N || c >= N) return null;
+  // while dragging, only the middle of a cell counts, so diagonals don't grab a side cell by accident
+  if (strict && Math.hypot(x - c - .5, y - r - .5) > .42) return null;
+  return [r, c];
+}
+cv.addEventListener("pointerdown", e => {
+  if (busy || $("over").classList.contains("show")) return;
+  unlockAudio();
+  const p = cellAt(e, false); if (!p) return;
+  path = [p]; beep(chainNote(), .06);
+});
+cv.addEventListener("pointermove", e => {
+  if (!path.length) return;
+  const p = cellAt(e, true); if (!p) return;
+  const last = path[path.length - 1];
+  if (p[0] === last[0] && p[1] === last[1]) return;
+  const prev = path[path.length - 2];
+  if (prev && p[0] === prev[0] && p[1] === prev[1]) { path.pop(); return; } // going back undoes
+  if (path.some(q => q[0] === p[0] && q[1] === p[1]) || !near(last, p)) return;
+  if (!canAdd(chainKs(), S.grid[p[0]][p[1]])) return;
+  path.push(p); beep(chainNote(), .06); vibrate(10);
+});
+const endDrag = () => { if (path.length >= 2) merge(); path = []; };
+cv.addEventListener("pointerup", endDrag);
+cv.addEventListener("pointercancel", () => { path = []; });
+const chainNote = () => 300 * 2 ** (Math.min(path.length, 14) / 7);
+
+// ---------- merge + gravity ----------
+let busy = false;
+function merge() {
+  const k = resultK(chainKs()), [lr, lc] = path[path.length - 1];
+  for (const [r, c] of path.slice(0, -1)) S.grid[r][c] = 0;
+  S.grid[lr][lc] = k; anim[lr][lc].pop = 1;
+  S.score += 2 ** k; if (S.score > S.best) S.best = S.score;
+  beep(chainNote() * 1.5, .15); vibrate(40);
+  // each column falls; new tiles come from above the board
+  for (let c = 0; c < N; c++) {
+    let w = N - 1;
+    for (let r = N - 1; r >= 0; r--) if (S.grid[r][c]) {
+      if (w !== r) { S.grid[w][c] = S.grid[r][c]; anim[w][c] = { y: anim[r][c].y + (w - r), pop: anim[r][c].pop }; S.grid[r][c] = 0; }
+      w--;
+    }
+    for (let r = w; r >= 0; r--) { S.grid[r][c] = spawnK(); anim[r][c] = { y: w + 1, pop: 0 }; }
+  }
+  hud(); save();
+  if (!hasMove()) { busy = true; setTimeout(gameOver, 700); }
+}
+function gameOver() {
+  busy = false;
+  $("final").textContent = "Pontos: " + nf.format(S.score) + " · Maior: " + label(maxK());
+  $("over").classList.add("show"); beep(220, .4);
+}
+$("again").onclick = newGame;
+
+// ---------- drawing ----------
+const nf = new Intl.NumberFormat("pt-BR");
+function hud() { $("score").textContent = nf.format(S.score); $("best").textContent = "🏆 " + nf.format(S.best); }
+function rr(x, y, w, h, rad) { ctx.beginPath(); ctx.roundRect(x, y, w, h, rad); }
+function tile(k, x, y, s) {
+  const pad = s * .06, w = s - pad * 2, sh = Math.max(2, s * .06);
+  rr(x + pad + sh, y + pad + sh, w, w, s * .2); ctx.fillStyle = INK; ctx.fill();
+  rr(x + pad, y + pad, w, w, s * .2); ctx.fillStyle = tileColor(k); ctx.fill();
+  ctx.lineWidth = Math.max(2, s * .05); ctx.strokeStyle = INK; ctx.stroke();
+  const t = label(k);
+  ctx.font = `${s * (t.length > 3 ? .27 : t.length > 2 ? .33 : .4)}px Bungee, Rubik, sans-serif`;
+  ctx.fillStyle = darkText(k) ? INK : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(t, x + s / 2, y + s / 2 + s * .03);
+}
+let lastT = 0;
+function frame(t) {
+  const dt = Math.min(.05, (t - lastT) / 1000); lastT = t;
+  ctx.clearRect(0, 0, W, H);
+  // board
+  rr(ox - 8 + 6, oy - 8 + 6, cell * N + 16, cell * N + 16, 18); ctx.fillStyle = INK; ctx.fill();
+  rr(ox - 8, oy - 8, cell * N + 16, cell * N + 16, 18); ctx.fillStyle = "#3d1d78"; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.rect(ox - 4, oy - 4, cell * N + 8, cell * N + 8); ctx.clip();
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const a = anim[r][c];
+    if (a.y > 0) a.y = Math.max(0, a.y - dt * (6 + a.y * 4));
+    if (a.pop > 0) a.pop = Math.max(0, a.pop - dt * 4);
+    const inPath = path.some(q => q[0] === r && q[1] === c);
+    const s = cell * (1 + a.pop * .15) * (inPath ? .9 : 1), x = ox + c * cell + (cell - s) / 2, y = oy + (r - a.y) * cell + (cell - s) / 2;
+    tile(S.grid[r][c], x, y, s);
+  }
+  ctx.restore();
+  // chain line + result preview
+  if (path.length) {
+    ctx.lineCap = ctx.lineJoin = "round";
+    const pts = path.map(([r, c]) => [ox + (c + .5) * cell, oy + (r + .5) * cell]);
+    for (const [wid, col] of [[cell * .26, INK], [cell * .16, "#fff"]]) {
+      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      if (pts.length === 1) ctx.lineTo(pts[0][0] + .1, pts[0][1]);
+      ctx.lineWidth = wid; ctx.strokeStyle = col; ctx.stroke();
+    }
+    if (path.length >= 2) {
+      const s = Math.min(70, cell * 1.1);
+      ctx.font = `${s * .45}px Bungee, Rubik, sans-serif`; ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText("=", W / 2 - s / 2 - 8, oy - 14 - s / 2);
+      tile(resultK(chainKs()), W / 2 - s / 2, oy - 14 - s, s);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- sound (soft, can be turned off) / vibration: same switches as the other games ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function beep(f, d) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .12);
+}
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { save(); location.href = "../"; };
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+
+// ---------- start ----------
+if (!Array.isArray(S.grid) || S.grid.length !== N) newGame();
+else { anim = S.grid.map(row => row.map(() => ({ y: 0, pop: 0 }))); hud(); if (!hasMove()) gameOver(); }
+drawSound(); resize(); requestAnimationFrame(frame);
+document.fonts && document.fonts.ready.then(resize);
+</script>
+</body>
+</html>
