@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Bolota</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; display: flex; align-items: center; gap: 10px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  .score { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; line-height: 1.05; }
+  #score { font-size: 32px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  #best { font-size: 14px; color: var(--lime); }
+  #over { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.7); }
+  #over.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 28px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card p { margin: 8px 0 16px; font-size: 20px; font-weight: 900; }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 22px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 22px; box-shadow: 4px 4px 0 var(--ink); }
+  .card button:active, .sm:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="score"><div id="score">0</div><div id="best"></div></div>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="over"><div class="card"><h2>Encheu!</h2><p id="final"></p><button id="again">Jogar de novo</button></div></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const INK = "#160a2e";
+// same tile colors as Dobra! (2 = k1, 4 = k2, ...)
+const COLOR = [null, "#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff1f6b", "#b04dff", "#3dffc5", "#4d7cff", "#ff5ab4", "#ffc400", "#ffffff"];
+const ballColor = k => COLOR[k] || ["#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff1f6b", "#b04dff"][k % 6];
+const darkText = k => ![5, 6, 8].includes(k);
+const label = k => k < 10 ? String(2 ** k) : k < 20 ? 2 ** (k - 10) + "K" : 2 ** (k - 20) + "M";
+
+// ---------- world (box units: 100 wide, 150 tall; y grows down) ----------
+const BW = 100, BH = 150, LINE = 26, DROP_Y = 12, G = 420;
+const radius = k => Math.min(38, 6.5 * 1.17 ** (k - 1));
+let S = { balls: [], score: 0, best: 0, next: 1, hold: 1, games: 0 };
+try { Object.assign(S, JSON.parse(localStorage.bolota)); } catch (_) {}
+const save = () => { localStorage.bolota = JSON.stringify({ ...S, balls: S.balls.map(b => ({ x: b.x, y: b.y, k: b.k })) }); };
+const mk = (x, y, k) => ({ x, y, px: x, py: y, k, r: radius(k), age: 0, high: 0, pop: 0 });
+S.balls = (S.balls || []).map(b => mk(b.x, b.y, b.k));
+const maxK = () => S.balls.reduce((m, b) => Math.max(m, b.k), 3);
+// new balls: small ones, a bit bigger as the box grows (never above max/4, at most 32)
+function spawnK() {
+  const top = Math.max(2, Math.min(5, maxK() - 2));
+  let k = 1; while (k < top && Math.random() < .5) k++;
+  return k;
+}
+function newGame() {
+  S.balls = []; S.score = 0; S.games++; S.hold = spawnK(); S.next = spawnK();
+  hud(); save(); $("over").classList.remove("show"); over = false;
+}
+
+// ---------- physics: verlet + position constraints ----------
+function step(dt) {
+  for (const b of S.balls) {
+    const vx = (b.x - b.px) * .995, vy = (b.y - b.py) * .995;
+    b.px = b.x; b.py = b.y; b.x += vx; b.y += vy + G * dt * dt; b.age += dt;
+    if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 4);
+  }
+  for (let it = 0; it < 6; it++) {
+    const n = S.balls.length;
+    for (let i = 0; i < n; i++) {
+      const a = S.balls[i];
+      for (let j = i + 1; j < n; j++) {
+        const b = S.balls[j], dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r, d2 = dx * dx + dy * dy;
+        if (d2 >= min * min || d2 === 0) continue;
+        const d = Math.sqrt(d2), push = (min - d) / d, ma = a.r * a.r, mb = b.r * b.r, wa = mb / (ma + mb), wb = ma / (ma + mb);
+        a.x -= dx * push * wa; a.y -= dy * push * wa; b.x += dx * push * wb; b.y += dy * push * wb;
+      }
+    }
+    for (const b of S.balls) {
+      if (b.x < b.r) b.x = b.r; else if (b.x > BW - b.r) b.x = BW - b.r;
+      if (b.y > BH - b.r) { b.y = BH - b.r; b.px = b.x - (b.x - b.px) * .8; } // floor friction
+    }
+  }
+  merges();
+}
+// two equal balls touching become one double ball, where they met
+function merges() {
+  const list = S.balls;
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const a = list[i], b = list[j];
+    if (a.k !== b.k || Math.hypot(b.x - a.x, b.y - a.y) > a.r + b.r + .4) continue;
+    const m = mk((a.x + b.x) / 2, (a.y + b.y) / 2, a.k + 1);
+    m.px = m.x - ((a.x - a.px) + (b.x - b.px)) / 2; m.py = m.y - ((a.y - a.py) + (b.y - b.py)) / 2;
+    m.pop = 1; m.age = 1; // already in play: counts for the top line right away
+    list.splice(j, 1); list.splice(i, 1, m);
+    S.score += 2 ** m.k; if (S.score > S.best) S.best = S.score;
+    beep(260 * 2 ** ((m.k - 1) / 6), .15); vibrate(30); hud();
+    return merges(); // a merge can cause the next one
+  }
+}
+
+// ---------- input: drag to aim, let go to drop ----------
+let aim = BW / 2, aiming = false, cool = 0, over = false;
+const toBox = e => (e.clientX - ox) / sc;
+cv.addEventListener("pointerdown", e => { if (over) return; unlockAudio(); aiming = true; aim = toBox(e); });
+cv.addEventListener("pointermove", e => { if (aiming) aim = toBox(e); });
+cv.addEventListener("pointerup", () => {
+  if (!aiming) return; aiming = false;
+  if (over || cool > 0) return;
+  const r = radius(S.hold), x = Math.max(r, Math.min(BW - r, aim));
+  S.balls.push(mk(x, DROP_Y, S.hold));
+  S.hold = S.next; S.next = spawnK(); cool = .45; beep(330, .06);
+  save();
+});
+cv.addEventListener("pointercancel", () => { aiming = false; });
+
+// ---------- game over: a settled ball above the line for 2 s ----------
+function checkTop(dt) {
+  for (const b of S.balls) {
+    // only a ball that is resting counts (one still falling past the line doesn't)
+    b.high = b.age > 1.2 && b.y - b.r < LINE && Math.abs(b.y - b.py) < .15 ? b.high + dt : 0;
+    if (b.high > 2) return gameOver();
+  }
+}
+function gameOver() {
+  over = true; save();
+  $("final").textContent = "Pontos: " + nf.format(S.score) + " · Maior: " + label(maxK());
+  $("over").classList.add("show"); beep(220, .4);
+}
+$("again").onclick = newGame;
+
+// ---------- drawing ----------
+const nf = new Intl.NumberFormat("pt-BR");
+function hud() { $("score").textContent = nf.format(S.score); $("best").textContent = "🏆 " + nf.format(S.best); }
+let W, H, sc, ox, oy;
+function resize() {
+  const dpr = devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const top = document.querySelector(".top").getBoundingClientRect().bottom + 52;
+  sc = Math.min((W - 28) / BW, (H - top - 24) / BH, 5);
+  ox = (W - BW * sc) / 2; oy = top + Math.max(0, (H - top - 24 - BH * sc) / 2);
+}
+addEventListener("resize", resize);
+function ball(k, x, y, r) {
+  const X = ox + x * sc, Y = oy + y * sc, R = r * sc, sh = Math.max(2, R * .08);
+  ctx.beginPath(); ctx.arc(X + sh, Y + sh, R, 0, 7); ctx.fillStyle = INK; ctx.fill();
+  ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); ctx.fillStyle = ballColor(k); ctx.fill();
+  ctx.lineWidth = Math.max(2, R * .09); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.arc(X - R * .35, Y - R * .38, R * .16, 0, 7); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fill();
+  const t = label(k);
+  ctx.font = `${R * (t.length > 3 ? .55 : t.length > 2 ? .68 : .8)}px Bungee, Rubik, sans-serif`;
+  ctx.fillStyle = darkText(k) ? INK : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(t, X, Y + R * .06);
+}
+let lastT = 0, acc = 0;
+function frame(t) {
+  const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+  if (!over) { acc += dt; while (acc >= 1 / 120) { step(1 / 120); acc -= 1 / 120; } checkTop(dt); cool = Math.max(0, cool - dt); }
+  ctx.clearRect(0, 0, W, H);
+  // box
+  const bx = ox, by = oy, bw = BW * sc, bh = BH * sc;
+  ctx.beginPath(); ctx.roundRect(bx - 6 + 7, by - 6 + 7, bw + 12, bh + 12, 22); ctx.fillStyle = INK; ctx.fill();
+  ctx.beginPath(); ctx.roundRect(bx - 6, by - 6, bw + 12, bh + 12, 22); ctx.fillStyle = "#3d1d78"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+  // top line: dashed white, solid pink while something is above it (steady, no blinking)
+  const danger = S.balls.some(b => b.high > 0);
+  ctx.setLineDash(danger ? [] : [10, 8]); ctx.lineWidth = 3; ctx.strokeStyle = danger ? "#ff1f6b" : "rgba(255,255,255,.45)";
+  ctx.beginPath(); ctx.moveTo(bx, by + LINE * sc); ctx.lineTo(bx + bw, by + LINE * sc); ctx.stroke(); ctx.setLineDash([]);
+  // ball waiting to drop + guide line
+  if (!over) {
+    const r = radius(S.hold), x = Math.max(r, Math.min(BW - r, aim));
+    ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(ox + x * sc, oy + (DROP_Y + r) * sc); ctx.lineTo(ox + x * sc, oy + bh); ctx.stroke();
+    ctx.globalAlpha = cool > 0 ? .4 : 1; ball(S.hold, x, DROP_Y, r); ctx.globalAlpha = 1;
+  }
+  for (const b of S.balls) ball(b.k, b.x, b.y, b.r * (1 + b.pop * .12));
+  // next ball, above the box on the right (outside, so it never hides the ball being aimed)
+  const nR = 16, nX = ox + bw - nR, nY = oy - 14 - nR;
+  ctx.font = "13px Bungee, Rubik, sans-serif"; ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  ctx.fillText("próxima", nX - nR - 8, nY);
+  ball(S.next, (nX - ox) / sc, (nY - oy) / sc, nR / sc);
+  requestAnimationFrame(frame);
+}
+
+// ---------- sound (soft, can be turned off) / vibration: same switches as the other games ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function beep(f, d) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .12);
+}
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { save(); location.href = "../"; };
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+
+// ---------- start ----------
+if (!S.games) newGame(); else hud();
+drawSound(); resize(); requestAnimationFrame(frame);
+document.fonts && document.fonts.ready.then(resize);
+</script>
+</body>
+</html>

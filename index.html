@@ -26,6 +26,7 @@
   #p { background: #2c1f50; }
   #a { background: #3a1d6e; }
   #d { background: #5b1a7a; }
+  #o { background: #1d3f7a; }
   .pic { width: 96px; height: 96px; flex: none; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .grid i { border-radius: 6px; }
@@ -91,6 +92,16 @@
   </svg>
   <div><b>Dobra!</b><span id="dBest"></span></div>
 </a>
+<a id="o" href="bolota/">
+  <svg class="pic" viewBox="0 0 100 100">
+    <path d="M8 14 V88 Q8 94 14 94 H86 Q92 94 92 88 V14" fill="#3d1d78" stroke="#160a2e" stroke-width="5"/>
+    <circle cx="30" cy="73" r="17" fill="#ff8a00" stroke="#160a2e" stroke-width="3"/><text x="30" y="80" text-anchor="middle" font-size="17" font-weight="900" fill="#160a2e" font-family="sans-serif">16</text>
+    <circle cx="65" cy="76" r="14" fill="#ffe500" stroke="#160a2e" stroke-width="3"/><text x="65" y="83" text-anchor="middle" font-size="17" font-weight="900" fill="#160a2e" font-family="sans-serif">8</text>
+    <circle cx="58" cy="50" r="10" fill="#7dff1a" stroke="#160a2e" stroke-width="3"/><text x="58" y="56" text-anchor="middle" font-size="14" font-weight="900" fill="#160a2e" font-family="sans-serif">4</text>
+    <circle cx="50" cy="20" r="8" fill="#00d9ff" stroke="#160a2e" stroke-width="3"/><text x="50" y="25" text-anchor="middle" font-size="12" font-weight="900" fill="#160a2e" font-family="sans-serif">2</text>
+  </svg>
+  <div><b>Bolota</b><span id="oBest"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -108,6 +119,9 @@ document.getElementById("aLvl").textContent = an && an.lvl > 1 ? "⭐ Fase " + a
 let db = null;
 try { db = JSON.parse(localStorage.dobra); } catch (_) {}
 document.getElementById("dBest").textContent = db && db.best ? "🏆 Recorde: " + nf.format(db.best) : "Junte números iguais";
+let bo = null;
+try { bo = JSON.parse(localStorage.bolota); } catch (_) {}
+document.getElementById("oBest").textContent = bo && bo.best ? "🏆 Recorde: " + nf.format(bo.best) : "Solte e junte as bolotas";
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
