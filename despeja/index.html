@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Despeja!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; }
+  body { display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px); }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  #lvl { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; font-size: 28px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  #board { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 34px; padding: 20px 0; }
+  .row { display: flex; justify-content: center; }
+  .tube { position: relative; transition: transform .28s ease; transform-origin: 50% 0; cursor: pointer; z-index: 1; }
+  .tube.up { transform: translateY(-22px); }
+  .tube.fly { z-index: 5; }
+  .glass { position: absolute; inset: 0; border: 4px solid var(--ink); border-top: 0; border-radius: 0 0 999px 999px; overflow: hidden;
+           background: rgba(255,255,255,.12); box-shadow: 4px 4px 0 var(--ink); }
+  .glass::after { content: ""; position: absolute; left: 14%; top: 8%; width: 12%; height: 70%; border-radius: 9px; background: rgba(255,255,255,.28); }
+  .lip { position: absolute; left: -6px; right: -6px; top: -6px; height: 10px; border: 4px solid var(--ink); border-radius: 8px; background: #d9d0ff; }
+  .slot { position: absolute; left: 0; right: 0; height: 22%; transform-origin: 50% 100%; transition: transform .25s ease; }
+  .slot.gone { transform: scaleY(0); }
+  .cap { position: absolute; left: -2px; right: -2px; top: -16px; height: 18px; border: 4px solid var(--ink); border-radius: 8px 8px 4px 4px; background: #c46a2a;
+         transform: scale(0); transition: transform .25s cubic-bezier(.3,1.6,.6,1); }
+  .done .cap { transform: scale(1); }
+  .hint { animation: bob .7s ease-in-out 3; }
+  @keyframes bob { 50% { transform: translateY(-14px); } }
+  .target .glass { background: rgba(125,255,26,.25); }
+  #stream { position: fixed; width: 10px; border-radius: 5px; border: 2px solid var(--ink); pointer-events: none; display: none; z-index: 4; }
+  .bar { display: flex; justify-content: center; gap: 12px; }
+  .bt { font-family: Bungee, Rubik, sans-serif; font-size: 13px; color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink);
+        padding: 8px 4px 6px; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .bt span { font-size: 24px; line-height: 1; }
+  .bt:nth-child(1) { background: var(--cyan); rotate: -2deg; } .bt:nth-child(2) { background: var(--yellow); rotate: 1deg; }
+  .bt:nth-child(3) { background: var(--lime); rotate: -1deg; } .bt:nth-child(4) { background: var(--pink); rotate: 2deg; color: #fff; }
+  .bt:disabled { opacity: .45; }
+  .bt:active:not(:disabled), .sm:active, .card button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+  #msg { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 110px); translate: -50% 0; background: var(--ink); color: #fff; font-weight: 800;
+         padding: 8px 14px; border-radius: 12px; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  #msg.show { opacity: 1; }
+  #win { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.65); z-index: 9; }
+  #win.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0 0 14px; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 30px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 22px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 22px; box-shadow: 4px 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div id="lvl">Fase 1</div>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="board"></div>
+<div class="bar">
+  <button class="bt" id="undo"><span>↶</span>Volta</button>
+  <button class="bt" id="hint"><span>💡</span>Dica</button>
+  <button class="bt" id="extra"><span>＋</span>Tubo</button>
+  <button class="bt" id="restart"><span>↻</span>De novo</button>
+</div>
+<div id="stream"></div>
+<div id="msg"></div>
+<div id="win"><div class="card"><h2 id="winT">Muito bem!</h2><button id="next">Próxima fase</button></div></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const CAP = 4;
+// 12 colors that are easy to tell apart
+const COLORS = ["#ff2d2d", "#ffe500", "#2f5bff", "#7dff1a", "#ff8a00", "#b04dff", "#00d9ff", "#ff5ab4", "#00a651", "#8b4a1c", "#ffffff", "#6b6b80"];
+
+// ---------- rules ----------
+const topOf = t => t[t.length - 1];
+const run = t => { let n = 0; while (n < t.length && t[t.length - 1 - n] === topOf(t)) n++; return n; };
+const full = t => t.length === CAP && run(t) === CAP;
+const canPour = (T, a, b) => a !== b && T[a].length > 0 && !full(T[a]) && T[b].length < CAP && (T[b].length === 0 || topOf(T[b]) === topOf(T[a]));
+function pour(T, a, b) { const k = Math.min(run(T[a]), CAP - T[b].length); for (let i = 0; i < k; i++) T[b].push(T[a].pop()); return k; }
+const solved = T => T.every(t => t.length === 0 || full(t));
+
+// depth-first search for a solution (used to make sure every level can be solved, and for the hint)
+function solve(T0, budget = 150000) {
+  const seen = new Set(), path = [];
+  const key = T => T.map(t => t.join(",")).sort().join("|");
+  function dfs(T) {
+    if (solved(T)) return true;
+    if (--budget < 0) return false;
+    const k = key(T); if (seen.has(k)) return false; seen.add(k);
+    for (let a = 0; a < T.length; a++) for (let b = 0; b < T.length; b++) {
+      if (!canPour(T, a, b)) continue;
+      if (T[b].length === 0 && run(T[a]) === T[a].length) continue; // moving a single-color tube into an empty one changes nothing
+      const U = T.map(t => t.slice()); pour(U, a, b); path.push([a, b]);
+      if (dfs(U)) return true;
+      path.pop();
+    }
+    return false;
+  }
+  return dfs(T0.map(t => t.slice())) ? path : null;
+}
+console.assert(solve([[0, 1, 0, 1], [1, 0, 1, 0], [], []]) && !solve([[0, 1, 0, 1], [1, 0, 1, 0]]), "solve");
+
+// ---------- levels: colors grow with the level, always 2 empty tubes, only solvable shuffles ----------
+const colorsFor = lv => Math.min(COLORS.length, 3 + Math.floor((lv - 1) / 2));
+function makeLevel(lv) {
+  const n = colorsFor(lv);
+  for (;;) {
+    const units = []; for (let c = 0; c < n; c++) for (let i = 0; i < CAP; i++) units.push(c);
+    for (let i = units.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [units[i], units[j]] = [units[j], units[i]]; }
+    const T = []; for (let c = 0; c < n; c++) T.push(units.slice(c * CAP, c * CAP + CAP));
+    T.push([], []);
+    if (!solved(T) && !T.some(full) && solve(T)) return T;
+  }
+}
+
+// ---------- state ----------
+let S = { lv: 1, tubes: null, start: null, extra: false };
+try { Object.assign(S, JSON.parse(localStorage.despeja)); } catch (_) {}
+const save = () => { localStorage.despeja = JSON.stringify(S); };
+let hist = [], sel = -1, busy = false;
+function startLevel(fresh) {
+  if (fresh || !S.start) { S.start = makeLevel(S.lv); S.extra = false; }
+  S.tubes = S.start.map(t => t.slice()); hist = []; sel = -1;
+  save(); build(); $("win").classList.remove("show");
+}
+
+// ---------- drawing ----------
+let els = [];
+function build() {
+  const b = $("board"); b.innerHTML = ""; els = [];
+  const n = S.tubes.length, rows = n <= 6 ? 1 : n <= 14 ? 2 : 3, per = Math.ceil(n / rows);
+  const availH = b.clientHeight || innerHeight * .6;
+  const w = Math.min(60, (innerWidth - 24) / per - 14, (availH / rows - 60) / 3.6), h = w * 3.6, gap = Math.min(22, (innerWidth - 24 - per * w) / per);
+  for (let r = 0; r < rows; r++) {
+    const row = document.createElement("div"); row.className = "row"; row.style.gap = gap + "px"; b.appendChild(row);
+    for (let i = r * per; i < Math.min(n, (r + 1) * per); i++) {
+      const t = document.createElement("div"); t.className = "tube"; t.style.width = w + "px"; t.style.height = h + "px";
+      t.innerHTML = '<div class="glass"></div><div class="lip"></div><div class="cap"></div>';
+      t.onclick = () => tap(i); row.appendChild(t); els.push(t);
+    }
+  }
+  $("lvl").textContent = "Fase " + S.lv;
+  draw();
+}
+function draw(skip) {
+  S.tubes.forEach((T, i) => {
+    const g = els[i].firstChild;
+    if (!skip || !skip.includes(i)) {
+      g.querySelectorAll(".slot").forEach(s => s.remove());
+      T.forEach((c, k) => { const s = document.createElement("div"); s.className = "slot"; s.style.bottom = (4 + k * 22) + "%"; s.style.background = COLORS[c]; g.appendChild(s); });
+    }
+    els[i].classList.toggle("done", full(T));
+    els[i].classList.toggle("up", i === sel);
+  });
+  $("undo").disabled = !hist.length; $("extra").disabled = S.extra;
+}
+
+// ---------- play ----------
+function tap(i) {
+  if (busy) return;
+  unlockAudio();
+  if (sel < 0) { if (S.tubes[i].length && !full(S.tubes[i])) { sel = i; bloop(500, 600, .05, .1); draw(); } return; }
+  if (i === sel) { sel = -1; draw(); return; }
+  if (!canPour(S.tubes, sel, i)) {
+    // tapping another tube that can be picked switches the selection
+    if (S.tubes[i].length && !full(S.tubes[i])) { sel = i; bloop(500, 600, .05, .1); } else { sel = -1; say("Aí não cabe essa cor"); }
+    draw(); return;
+  }
+  doPour(sel, i);
+}
+async function doPour(a, b) {
+  busy = true; sel = -1;
+  hist.push(S.tubes.map(t => t.slice()));
+  const ea = els[a], eb = els[b], ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect();
+  const dir = rb.left >= ra.left ? 1 : -1, wid = ra.width;
+  // fly the source tube over the target and tip it
+  ea.classList.remove("up"); ea.classList.add("fly");
+  const dx = (rb.left + rb.width / 2) - (ra.left + wid / 2) - dir * wid * .25, dy = rb.top - ra.top - wid * 1.1;
+  ea.style.transform = `translate(${dx}px, ${dy}px) rotate(${dir * 72}deg)`;
+  await wait(300);
+  const col = topOf(S.tubes[a]), k = Math.min(run(S.tubes[a]), CAP - S.tubes[b].length), from = S.tubes[a].length, to = S.tubes[b].length;
+  // liquid stream from the mouth into the target
+  const st = $("stream"), rb2 = eb.getBoundingClientRect();
+  st.style.background = COLORS[col]; st.style.left = (rb2.left + rb2.width / 2 - 5) + "px"; st.style.top = (rb2.top - wid * .6) + "px";
+  st.style.height = (wid * .6 + rb2.height * (1 - (to + k) * .22)) + "px"; st.style.display = "block";
+  const gs = ea.firstChild.querySelectorAll(".slot");
+  for (let i = from - k; i < from; i++) gs[i].classList.add("gone");
+  pour(S.tubes, a, b);
+  const g = eb.firstChild;
+  for (let i = to; i < to + k; i++) {
+    const s = document.createElement("div"); s.className = "slot gone"; s.style.bottom = (4 + i * 22) + "%"; s.style.background = COLORS[col]; g.appendChild(s);
+    await wait(10); s.classList.remove("gone"); bloop(300 + i * 90, 380 + i * 90, .12, .14); await wait(140);
+  }
+  await wait(120);
+  st.style.display = "none"; ea.style.transform = "";
+  await wait(280);
+  ea.classList.remove("fly"); draw(); save(); busy = false;
+  if (full(S.tubes[b])) { bloop(520, 1040, .2, .2); vibrate(30); }
+  if (solved(S.tubes)) setTimeout(win, 350);
+  else if (!S.tubes.some((_, x) => S.tubes.some((__, y) => canPour(S.tubes, x, y)))) say("Sem jogadas: use Volta, + Tubo ou De novo");
+}
+function win() {
+  bloop(400, 800, .3, .2); vibrate([40, 60, 40]);
+  $("winT").textContent = "Fase " + S.lv + " completa!"; $("win").classList.add("show");
+}
+$("next").onclick = () => { S.lv++; startLevel(true); };
+$("undo").onclick = () => { if (busy || !hist.length) return; S.tubes = hist.pop(); sel = -1; save(); draw(); };
+$("restart").onclick = () => { if (busy) return; const ex = S.extra; startLevel(false); if (ex) addTube(); };
+function addTube() { S.extra = true; S.tubes.push([]); hist = []; save(); build(); }
+$("extra").onclick = () => { if (busy || S.extra) return; addTube(); say("Tubo extra! Só 1 por fase"); };
+$("hint").onclick = () => {
+  if (busy) return;
+  const p = solve(S.tubes);
+  if (!p) { say("Por aqui não dá: use Volta ou De novo"); return; }
+  const [a, b] = p[0]; sel = -1; draw();
+  els[a].classList.remove("hint"); void els[a].offsetWidth; els[a].classList.add("hint");
+  els[b].classList.add("target"); setTimeout(() => { els[a].classList.remove("hint"); els[b].classList.remove("target"); }, 2200);
+};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let msgT;
+function say(t) { $("msg").textContent = t; $("msg").classList.add("show"); clearTimeout(msgT); msgT = setTimeout(() => $("msg").classList.remove("show"), 2200); }
+
+// ---------- sound (soft, can be turned off) / vibration: same switches as the other games ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function bloop(f1, f2, d, vol) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .12);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .15);
+}
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { save(); location.href = "../"; };
+addEventListener("resize", () => { if (!busy) build(); });
+
+// ---------- start ----------
+drawSound();
+if (S.tubes && S.start) { build(); if (solved(S.tubes)) win(); } else startLevel(true);
+</script>
+</body>
+</html>

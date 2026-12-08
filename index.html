@@ -27,6 +27,7 @@
   #a { background: #3a1d6e; }
   #d { background: #5b1a7a; }
   #o { background: #1d3f7a; }
+  #s { background: #6a1f55; }
   .pic { width: 96px; height: 96px; flex: none; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .grid i { border-radius: 6px; }
@@ -102,6 +103,12 @@
   </svg>
   <div><b>Bolota</b><span id="oBest"></span></div>
 </a>
+<a id="s" href="despeja/">
+  <svg class="pic" viewBox="0 0 100 100">
+    <g transform="translate(8 10)"><rect x="0" y="0" width="20" height="80" rx="10" fill="#160a2e"/><rect x="3" y="58" width="14" height="18" fill="#ff2d2d"/><rect x="3" y="40" width="14" height="18" fill="#ffe500"/><rect x="3" y="22" width="14" height="18" fill="#2f5bff"/><rect x="0" y="0" width="20" height="80" rx="10" fill="none" stroke="#160a2e" stroke-width="4"/></g><g transform="translate(40 10)"><rect x="0" y="0" width="20" height="80" rx="10" fill="#160a2e"/><rect x="3" y="58" width="14" height="18" fill="#2f5bff"/><rect x="3" y="40" width="14" height="18" fill="#ff2d2d"/><rect x="3" y="22" width="14" height="18" fill="#ffe500"/><rect x="3" y="4" width="14" height="18" fill="#ffe500"/><rect x="0" y="0" width="20" height="80" rx="10" fill="none" stroke="#160a2e" stroke-width="4"/></g><g transform="translate(72 10)"><rect x="0" y="0" width="20" height="80" rx="10" fill="#160a2e"/><rect x="3" y="58" width="14" height="18" fill="#ff2d2d"/><rect x="3" y="40" width="14" height="18" fill="#2f5bff"/><rect x="0" y="0" width="20" height="80" rx="10" fill="none" stroke="#160a2e" stroke-width="4"/></g>
+  </svg>
+  <div><b>Despeja!</b><span id="sLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -122,6 +129,9 @@ document.getElementById("dBest").textContent = db && db.best ? "🏆 Recorde: " 
 let bo = null;
 try { bo = JSON.parse(localStorage.bolota); } catch (_) {}
 document.getElementById("oBest").textContent = bo && bo.best ? "🏆 Recorde: " + nf.format(bo.best) : "Solte e junte as bolotas";
+let dp = null;
+try { dp = JSON.parse(localStorage.despeja); } catch (_) {}
+document.getElementById("sLvl").textContent = dp && dp.lv > 1 ? "⭐ Fase " + dp.lv : "Separe as cores nos tubos";
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });

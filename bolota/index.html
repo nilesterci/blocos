@@ -51,12 +51,12 @@ const darkText = k => ![5, 6, 8].includes(k);
 const label = k => k < 10 ? String(2 ** k) : k < 20 ? 2 ** (k - 10) + "K" : 2 ** (k - 20) + "M";
 
 // ---------- world (box units: 100 wide, 150 tall; y grows down) ----------
-const BW = 100, BH = 150, LINE = 26, DROP_Y = 12, G = 420;
+const BW = 100, BH = 150, LINE = 26, DROP_Y = 12, G = 250;
 const radius = k => Math.min(38, 6.5 * 1.17 ** (k - 1));
 let S = { balls: [], score: 0, best: 0, next: 1, hold: 1, games: 0 };
 try { Object.assign(S, JSON.parse(localStorage.bolota)); } catch (_) {}
 const save = () => { localStorage.bolota = JSON.stringify({ ...S, balls: S.balls.map(b => ({ x: b.x, y: b.y, k: b.k })) }); };
-const mk = (x, y, k) => ({ x, y, px: x, py: y, k, r: radius(k), age: 0, high: 0, pop: 0, w: 0, wv: 0, vx0: 0, vy0: 0 });
+const mk = (x, y, k) => ({ x, y, px: x, py: y, k, r: radius(k), age: 0, high: 0, pop: 0, w: 0, wv: 0, wa: 0, vx0: 0, vy0: 0 });
 let drops = []; // little splashes when two balls join
 S.balls = (S.balls || []).map(b => mk(b.x, b.y, b.k));
 const maxK = () => S.balls.reduce((m, b) => Math.max(m, b.k), 3);
@@ -74,7 +74,7 @@ function newGame() {
 // ---------- physics: verlet + position constraints ----------
 function step(dt) {
   for (const b of S.balls) {
-    const vx = (b.x - b.px) * .995, vy = (b.y - b.py) * .995 + G * dt * dt;
+    const vx = (b.x - b.px) * .992, vy = (b.y - b.py) * .992 + G * dt * dt;
     b.px = b.x; b.py = b.y; b.x += vx; b.y += vy; b.age += dt; b.vx0 = vx; b.vy0 = vy;
     if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 4);
   }
@@ -87,19 +87,21 @@ function step(dt) {
         if (d2 >= min * min || d2 === 0) continue;
         const d = Math.sqrt(d2), push = (min - d) / d, ma = a.r * a.r, mb = b.r * b.r, wa = mb / (ma + mb), wb = ma / (ma + mb);
         a.x -= dx * push * wa; a.y -= dy * push * wa; b.x += dx * push * wb; b.y += dy * push * wb;
+        if (it === 0) { const e = .12; a.px += dx * push * wa * e; a.py += dy * push * wa * e; b.px -= dx * push * wb * e; b.py -= dy * push * wb * e; } // a little bounce between balls
       }
     }
     for (const b of S.balls) {
       if (b.x < b.r) b.x = b.r; else if (b.x > BW - b.r) b.x = BW - b.r;
-      if (b.y > BH - b.r) { b.y = BH - b.r; b.px = b.x - (b.x - b.px) * .8; if (b.vy0 > .8) b.py = b.y + b.vy0 * .3; } // floor friction + small bounce
+      if (b.y > BH - b.r) { b.y = BH - b.r; b.px = b.x - (b.x - b.px) * .8; if (b.vy0 > .5) b.py = b.y + b.vy0 * .45; } // floor friction + small bounce
     }
   }
   // jelly: what the bumps took away from the motion makes the ball squash, then it jiggles back (spring)
   let plop = 0;
   for (const b of S.balls) {
     const cx = (b.x - b.px) - b.vx0, cy = (b.y - b.py) - b.vy0, hit = Math.hypot(cx, cy);
-    b.wv += hit * 1.4 * (Math.abs(cy) >= Math.abs(cx) ? 1 : -1);
-    b.wv += (-360 * b.w - 9 * b.wv) * dt; b.w = Math.max(-.28, Math.min(.28, b.w + b.wv * dt));
+    if (hit > .05 && hit * .3 > Math.abs(b.w)) b.wa = Math.atan2(cy, cx) + Math.PI / 2; // squash across the side that got hit
+    b.wv += hit * 2.6;
+    b.wv += (-200 * b.w - 4.5 * b.wv) * dt; b.w = Math.max(-.35, Math.min(.35, b.w + b.wv * dt));
     plop = Math.max(plop, hit);
   }
   if (plop > 1.6) bloop(140, 100, .08, .12);
@@ -113,7 +115,7 @@ function merges() {
     if (a.k !== b.k || Math.hypot(b.x - a.x, b.y - a.y) > a.r + b.r + .4) continue;
     const m = mk((a.x + b.x) / 2, (a.y + b.y) / 2, a.k + 1);
     m.px = m.x - ((a.x - a.px) + (b.x - b.px)) / 2; m.py = m.y - ((a.y - a.py) + (b.y - b.py)) / 2;
-    m.pop = 1; m.age = 1; m.wv = -3.5; // already in play: counts for the top line right away
+    m.pop = 1; m.age = 1; m.wv = -5; m.wa = Math.random() * 3; // already in play: counts for the top line right away
     list.splice(j, 1); list.splice(i, 1, m);
     for (let q = 0; q < 10; q++) { const an = Math.random() * 6.28, sp = 25 + Math.random() * 35;
       drops.push({ x: m.x + Math.cos(an) * m.r * .8, y: m.y + Math.sin(an) * m.r * .8, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 20, k: m.k, t: .55 }); }
@@ -126,9 +128,20 @@ function merges() {
 // ---------- input: drag to aim, let go to drop ----------
 let aim = BW / 2, aiming = false, cool = 0, over = false;
 const toBox = e => (e.clientX - ox) / sc;
-cv.addEventListener("pointerdown", e => { if (over) return; unlockAudio(); aiming = true; aim = toBox(e); });
-cv.addEventListener("pointermove", e => { if (aiming) aim = toBox(e); });
+cv.addEventListener("pointerdown", e => { if (over) return; unlockAudio(); aiming = true; aim = toBox(e); poke(e); });
+cv.addEventListener("pointermove", e => { if (aiming) aim = toBox(e); poke(e); });
+// touching a ball makes it wobble and hop a little; the balls around it wobble too
+let poked = null;
+function poke(e) {
+  if (over || !e.isPrimary || (e.pointerType === "mouse" && !e.buttons)) return;
+  const x = toBox(e), y = (e.clientY - oy) / sc, b = S.balls.find(b => Math.hypot(b.x - x, b.y - y) < b.r);
+  if (!b || b === poked) { if (!b) poked = null; return; }
+  poked = b; b.wv += 6; b.wa = Math.random() * 3.14; b.py += 1.2; b.px += (Math.random() - .5) * .6;
+  for (const o of S.balls) if (o !== b && Math.hypot(o.x - b.x, o.y - b.y) < (o.r + b.r) * 1.15) o.wv += 2.5;
+  bloop(420 * 1.06 ** (8 - b.k), 300 * 1.06 ** (8 - b.k), .09, .14); vibrate(12);
+}
 cv.addEventListener("pointerup", () => {
+  poked = null;
   if (!aiming) return; aiming = false;
   if (over || cool > 0) return;
   const r = radius(S.hold), x = Math.max(r, Math.min(BW - r, aim));
@@ -166,11 +179,11 @@ function resize() {
 }
 addEventListener("resize", resize);
 // a jelly ball: round, squashed by its wobble (w) and flattened where it presses on walls and other balls (planes)
-function ball(k, x, y, r, w = 0, planes = []) {
+function ball(k, x, y, r, w = 0, planes = [], wa = 0) {
   const X = ox + x * sc, Y = oy + y * sc, R = r * sc, sh = Math.max(2, R * .08), n = 28, pts = [];
   for (let i = 0; i < n; i++) {
     const a = i / n * 6.2832, ux = Math.cos(a), uy = Math.sin(a);
-    let len = r * (1 + w * Math.cos(2 * a));
+    let len = r * (1 + w * Math.cos(2 * (a - wa)));
     for (const [nx, ny, h] of planes) { const c = ux * nx + uy * ny; if (c > .05) len = Math.min(len, h / c); }
     pts.push([X + ux * len * sc, Y + uy * len * sc]);
   }
@@ -184,7 +197,7 @@ function ball(k, x, y, r, w = 0, planes = []) {
   path(sh, sh); ctx.fillStyle = INK; ctx.fill();
   path(0, 0); ctx.fillStyle = ballColor(k); ctx.fill();
   ctx.lineWidth = Math.max(2, R * .09); ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke();
-  ctx.save(); ctx.translate(X, Y); ctx.scale(1 + w, 1 - w);
+  ctx.save(); ctx.translate(X, Y); ctx.rotate(wa); ctx.scale(1 + w, 1 - w); ctx.rotate(-wa);
   ctx.beginPath(); ctx.ellipse(-R * .38, -R * .4, R * .2, R * .13, -.6, 0, 7); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fill();
   const t = label(k);
   ctx.font = `${R * (t.length > 3 ? .55 : t.length > 2 ? .68 : .8)}px Bungee, Rubik, sans-serif`;
@@ -192,7 +205,7 @@ function ball(k, x, y, r, w = 0, planes = []) {
   ctx.fillText(t, 0, R * .06); ctx.restore();
 }
 // contact planes for drawing: drawn a bit bigger than the physics ball, so neighbours visibly press together
-const PUFF = 1.1;
+const PUFF = 1.14;
 function planesOf(b) {
   const D = b.r * PUFF, P = [[-1, 0, b.x], [1, 0, BW - b.x], [0, 1, BH - b.y]];
   for (const o of S.balls) {
@@ -220,9 +233,9 @@ function frame(t) {
     const r = radius(S.hold), x = Math.max(r, Math.min(BW - r, aim));
     ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(ox + x * sc, oy + (DROP_Y + r) * sc); ctx.lineTo(ox + x * sc, oy + bh); ctx.stroke();
-    ctx.globalAlpha = cool > 0 ? .4 : 1; ball(S.hold, x, DROP_Y, r, .04 * Math.sin(t / 260)); ctx.globalAlpha = 1;
+    ctx.globalAlpha = cool > 0 ? .4 : 1; ball(S.hold, x, DROP_Y, r, .05 * Math.sin(t / 260)); ctx.globalAlpha = 1;
   }
-  for (const b of S.balls) ball(b.k, b.x, b.y, b.r * PUFF * (1 + b.pop * .1), b.w, planesOf(b));
+  for (const b of S.balls) ball(b.k, b.x, b.y, b.r * PUFF * (1 + b.pop * .1), b.w, planesOf(b), b.wa);
   for (const d of drops) {
     d.t -= dt; d.vy += 160 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
     ctx.globalAlpha = Math.max(0, d.t / .55); ctx.beginPath(); ctx.arc(ox + d.x * sc, oy + d.y * sc, 1.6 * sc, 0, 7);
