@@ -21,7 +21,7 @@
   #lvl { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; font-size: 28px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
   #board { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 34px; padding: 20px 0; }
   .row { display: flex; justify-content: center; }
-  .tube { position: relative; transition: transform .28s ease; transform-origin: 50% 0; cursor: pointer; z-index: 1; }
+  .tube { position: relative; touch-action: none; transition: transform .28s ease; transform-origin: 50% 0; cursor: pointer; z-index: 1; }
   .tube.up { transform: translateY(-22px); }
   .tube.fly { z-index: 5; }
   .tube.drag { transition: none; z-index: 6; }
