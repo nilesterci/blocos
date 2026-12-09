@@ -36,6 +36,7 @@
   span { font-size: 17px; opacity: .85; }
   #m { background: #7a1f3d; }
   #e { background: #5a2a12; }
+  #k { background: #123f66; }
 </style>
 </head>
 <body>
@@ -128,6 +129,10 @@
   <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4"><circle cx="20" cy="80" r="14" fill="#ff2d2d"/><circle cx="50" cy="80" r="14" fill="#ff2d2d"/><circle cx="80" cy="80" r="14" fill="#2f5bff"/><circle cx="20" cy="50" r="14" fill="#ffe500"/><circle cx="50" cy="50" r="14" fill="#ff2d2d"/><circle cx="80" cy="50" r="14" fill="#2f5bff"/><circle cx="20" cy="20" r="14" fill="#2f5bff"/><circle cx="80" cy="20" r="14" fill="#ffe500"/></g><g stroke="#ffe500" stroke-width="5" stroke-linecap="round"><path d="M50 12v8M42 24l-5-4M58 24l5-4"/></g></svg>
   <div><b>Estoura-Grupo</b><span id="eLvl"></span></div>
 </a>
+<a id="k" href="cores/">
+  <svg class="pic" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="12" fill="#3d1d78" stroke="#160a2e" stroke-width="4"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 22 H78 V50" stroke="#160a2e" stroke-width="14"/><path d="M22 22 H78 V50" stroke="#ff2d2d" stroke-width="8"/><path d="M22 50 V78 H78" stroke="#160a2e" stroke-width="14"/><path d="M22 50 V78 H78" stroke="#ffe500" stroke-width="8"/></g><g stroke="#160a2e" stroke-width="3"><circle cx="22" cy="22" r="10" fill="#ff2d2d"/><circle cx="78" cy="50" r="10" fill="#ff2d2d"/><circle cx="22" cy="50" r="10" fill="#ffe500"/><circle cx="78" cy="78" r="10" fill="#ffe500"/></g></svg>
+  <div><b>Liga as Cores</b><span id="kLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -158,6 +163,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("mLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Ache os pares de cartas"; }
 { let x = null; try { x = JSON.parse(localStorage.estoura); } catch (_) {}
   document.getElementById("eLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Estoure grupos da mesma cor"; }
+{ let x = null; try { x = JSON.parse(localStorage.cores); } catch (_) {}
+  document.getElementById("kLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Ligue as bolinhas da mesma cor"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
