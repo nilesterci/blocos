@@ -34,6 +34,7 @@
   .grid i { border-radius: 6px; }
   b { display: block; font-size: 30px; }
   span { font-size: 17px; opacity: .85; }
+  #m { background: #7a1f3d; }
 </style>
 </head>
 <body>
@@ -118,6 +119,10 @@
   </svg>
   <div><b>Liga-Liga</b><span id="lLvl"></span></div>
 </a>
+<a id="m" href="memoria/">
+  <svg class="pic" viewBox="0 0 100 100"><rect x="6" y="10" width="40" height="52" rx="8" fill="#ff1f6b" stroke="#160a2e" stroke-width="4" transform="rotate(-8 26 36)"/><text x="24" y="46" text-anchor="middle" font-size="26" font-weight="900" fill="#ffe500" font-family="sans-serif" transform="rotate(-8 26 36)">?</text><rect x="52" y="34" width="40" height="52" rx="8" fill="#fff7e6" stroke="#160a2e" stroke-width="4" transform="rotate(7 72 60)"/><text x="72" y="70" text-anchor="middle" font-size="26" transform="rotate(7 72 60)">🐶</text></svg>
+  <div><b>Memória</b><span id="mLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -144,6 +149,8 @@ document.getElementById("sLvl").textContent = dp && dp.lv > 1 ? "⭐ Fase " + dp
 let lg = null;
 try { lg = JSON.parse(localStorage.liga); } catch (_) {}
 document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg.lv : "Ligue as figuras iguais";
+{ let x = null; try { x = JSON.parse(localStorage.memoria); } catch (_) {}
+  document.getElementById("mLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Ache os pares de cartas"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
