@@ -35,6 +35,7 @@
   b { display: block; font-size: 30px; }
   span { font-size: 17px; opacity: .85; }
   #m { background: #7a1f3d; }
+  #e { background: #5a2a12; }
 </style>
 </head>
 <body>
@@ -123,6 +124,10 @@
   <svg class="pic" viewBox="0 0 100 100"><rect x="6" y="10" width="40" height="52" rx="8" fill="#ff1f6b" stroke="#160a2e" stroke-width="4" transform="rotate(-8 26 36)"/><text x="24" y="46" text-anchor="middle" font-size="26" font-weight="900" fill="#ffe500" font-family="sans-serif" transform="rotate(-8 26 36)">?</text><rect x="52" y="34" width="40" height="52" rx="8" fill="#fff7e6" stroke="#160a2e" stroke-width="4" transform="rotate(7 72 60)"/><text x="72" y="70" text-anchor="middle" font-size="26" transform="rotate(7 72 60)">🐶</text></svg>
   <div><b>Memória</b><span id="mLvl"></span></div>
 </a>
+<a id="e" href="estoura/">
+  <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4"><circle cx="20" cy="80" r="14" fill="#ff2d2d"/><circle cx="50" cy="80" r="14" fill="#ff2d2d"/><circle cx="80" cy="80" r="14" fill="#2f5bff"/><circle cx="20" cy="50" r="14" fill="#ffe500"/><circle cx="50" cy="50" r="14" fill="#ff2d2d"/><circle cx="80" cy="50" r="14" fill="#2f5bff"/><circle cx="20" cy="20" r="14" fill="#2f5bff"/><circle cx="80" cy="20" r="14" fill="#ffe500"/></g><g stroke="#ffe500" stroke-width="5" stroke-linecap="round"><path d="M50 12v8M42 24l-5-4M58 24l5-4"/></g></svg>
+  <div><b>Estoura-Grupo</b><span id="eLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -151,6 +156,8 @@ try { lg = JSON.parse(localStorage.liga); } catch (_) {}
 document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg.lv : "Ligue as figuras iguais";
 { let x = null; try { x = JSON.parse(localStorage.memoria); } catch (_) {}
   document.getElementById("mLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Ache os pares de cartas"; }
+{ let x = null; try { x = JSON.parse(localStorage.estoura); } catch (_) {}
+  document.getElementById("eLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Estoure grupos da mesma cor"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
