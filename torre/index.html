@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Torre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; display: flex; align-items: center; gap: 10px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  .mid { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; line-height: 1.1; }
+  #score { font-size: 30px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  #info { font-size: 14px; }
+  #over { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.65); }
+  #over.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 28px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card p { margin: 8px 0 16px; font-size: 20px; font-weight: 900; }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 22px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 22px; box-shadow: 4px 4px 0 var(--ink); }
+  .card button:active, .sm:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="mid"><div id="score">0</div><div id="info"></div></div>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="over"><div class="card"><h2>A torre caiu!</h2><p id="final"></p><button id="again">Jogar de novo</button></div></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d"), INK = "#160a2e";
+// world units: 100 wide, y grows up from the ground
+const BW = 34, BH = 15, G = 260, HEARTS = 3;
+const COLORS = ["#ff2d2d", "#ffe500", "#2f5bff", "#7dff1a", "#ff8a00", "#b04dff", "#00d9ff", "#ff5ab4"];
+const FACES = ["🐶", "🐱", "🐸", "🐼", "🦁", "🐷", "🐵", "🐰", "🐻", "🐨", "🐯", "🐮"];
+let best = 0; try { best = JSON.parse(localStorage.torre).best || 0; } catch (_) {}
+
+let tower, hearts, hang, drop, falling, t, camY, msg, perfect, over;
+function newGame() {
+  tower = [{ x: 50, k: 0 }]; hearts = HEARTS; hang = 1; drop = null; falling = []; t = 0; camY = 0; msg = null; perfect = 0; over = false;
+  $("over").classList.remove("show"); hud();
+}
+const floors = () => tower.length - 1;
+const topY = () => tower.length * BH;               // height of the tower's top
+const speed = () => Math.min(2.6, 1.3 + floors() * .05); // the hook swings faster as the tower grows
+const hookX = () => 50 + 33 * Math.sin(t * speed());
+const hookY = () => topY() + 56;
+
+// ---------- play ----------
+cv.addEventListener("pointerdown", () => {
+  unlockAudio();
+  if (over || drop || !hang) return;
+  drop = { x: hookX(), y: hookY() - 18, vy: 0, k: tower.length }; hang = 0; bloop(500, 380, .06, .1);
+});
+function land() {
+  const below = tower[tower.length - 1], off = drop.x - below.x;
+  if (Math.abs(off) > BW * .5) { // missed: it slides off the edge
+    tumble(drop.x, topY() + BH / 2, drop.k, Math.sign(off || 1));
+    drop = null; loseHeart("Escorregou!"); return;
+  }
+  let x = drop.x;
+  if (Math.abs(off) < 2) { x = below.x; perfect++; msg = { t: perfect > 1 ? "Perfeito x" + perfect + "!" : "Perfeito!", life: 1.2 }; bloop(600, 1200, .2, .18); vibrate(30); }
+  else { perfect = 0; bloop(260, 200, .1, .16); vibrate(15); }
+  tower.push({ x, k: drop.k, squash: 1 }); drop = null;
+  // too much weight on one side? the part above the weak spot topples
+  for (let i = 0; i < tower.length - 1; i++) {
+    const above = tower.slice(i + 1), com = above.reduce((s, b) => s + b.x, 0) / above.length;
+    if (Math.abs(com - tower[i].x) > BW * .5) {
+      const dir = Math.sign(com - tower[i].x);
+      above.forEach((b, j) => tumble(b.x, (i + 2 + j) * BH - BH / 2, b.k, dir));
+      tower = tower.slice(0, i + 1); loseHeart("Ficou torta e caiu!"); return;
+    }
+  }
+  if (floors() > best) best = floors();
+  localStorage.torre = JSON.stringify({ best }); hud(); hang = .5;
+}
+function tumble(x, y, k, dir) { falling.push({ x, y, k, vx: dir * 18, vy: 20, a: 0, va: dir * 3 }); }
+function loseHeart(why) {
+  hearts--; perfect = 0; msg = { t: why, life: 1.4 }; bloop(300, 160, .25, .16); vibrate([30, 40, 30]); hud();
+  if (hearts <= 0) { over = true; setTimeout(() => { $("final").textContent = "Torre de " + floors() + " andares · recorde " + best; $("over").classList.add("show"); }, 900); }
+  else hang = .6;
+}
+$("again").onclick = newGame;
+function hud() { $("score").textContent = floors(); $("info").textContent = "❤️".repeat(Math.max(0, hearts)) + "🤍".repeat(HEARTS - Math.max(0, hearts)) + "  🏆 " + best; }
+
+// ---------- drawing ----------
+let W, H, sc;
+function resize() { const d = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); sc = Math.min(W / 100, H / 150); }
+addEventListener("resize", resize);
+// world → screen: the camera keeps the tower top in the lower middle of the screen
+const sx = x => W / 2 + (x - 50) * sc, sy = y => H - 40 - (y - camY) * sc;
+function block(x, y, k, ang = 0, squash = 0) {
+  const w = BW * sc * (1 + squash * .08), h = BH * sc * (1 - squash * .12);
+  ctx.save(); ctx.translate(sx(x), sy(y)); ctx.rotate(ang);
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.roundRect(-w / 2 + 4, -h / 2 + 4, w, h, 8); ctx.fill();
+  ctx.fillStyle = COLORS[k % COLORS.length]; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 8); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.roundRect(-w / 2 + 5, -h / 2 + 4, w * .5, h * .18, 4); ctx.fill();
+  ctx.fillStyle = "#000"; ctx.font = `${h * .62}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(FACES[k % FACES.length], 0, h * .05);
+  ctx.restore();
+}
+let last = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; t += dt;
+  if (hang > 0 && hang < 1) hang = Math.min(1, hang + dt * 2.5);
+  if (drop) { drop.vy += G * dt; drop.y -= drop.vy * dt; if (drop.y - BH / 2 <= topY()) { drop.y = topY() + BH / 2; land(); } }
+  for (const f of falling) { f.vy -= G * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += f.va * dt; }
+  falling = falling.filter(f => f.y > camY - 200);
+  for (const b of tower) if (b.squash) b.squash = Math.max(0, b.squash - dt * 4);
+  camY += (Math.max(0, topY() - 45) - camY) * Math.min(1, dt * 3);
+
+  // sky gets darker as the tower goes up, with clouds and stars on the way
+  const hgt = Math.min(1, camY / 1500);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `hsl(${265 - hgt * 20}, 60%, ${32 - hgt * 18}%)`); g.addColorStop(1, `hsl(${280 - hgt * 30}, 55%, ${45 - hgt * 20}%)`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (let i = Math.floor(camY / 120) - 1; i < Math.floor(camY / 120) + 6; i++) {
+    if (i < 1) continue;
+    const y = i * 120 + 30, x = ((i * 37) % 80) + 10;
+    if (i < 12) { ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.ellipse(sx(x), sy(y), 14 * sc, 5 * sc, 0, 0, 7); ctx.ellipse(sx(x + 8), sy(y + 3), 9 * sc, 5 * sc, 0, 0, 7); ctx.fill(); }
+    else { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx(x), sy(y), 1.5, 0, 7); ctx.arc(sx((x + 43) % 100), sy(y + 50), 1.2, 0, 7); ctx.fill(); }
+  }
+  // ground
+  ctx.fillStyle = "#3dbb3d"; ctx.fillRect(0, sy(0), W, H); ctx.fillStyle = INK; ctx.fillRect(0, sy(0), W, 4);
+  // tower: a little sway when it leans, bigger the more it leans
+  const lean = tower.reduce((s, b) => s + (b.x - 50), 0) / tower.length, sway = Math.sin(t * 2) * Math.min(.04, Math.abs(lean) / 300);
+  tower.forEach((b, i) => {
+    if (i === 0) { ctx.fillStyle = INK; ctx.fillRect(sx(50 - BW * .6), sy(BH), BW * 1.2 * sc, BH * sc); ctx.fillStyle = "#8b4a1c"; ctx.fillRect(sx(50 - BW * .6) + 3, sy(BH) + 3, BW * 1.2 * sc - 6, BH * sc - 6); return; }
+    const y = i * BH + BH / 2, dx = sway * (y - BH);
+    block(b.x + dx, y, b.k, 0, b.squash || 0);
+  });
+  // hook and the hanging block
+  if (!over) {
+    const hx = hookX(), hy = hookY();
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx(50), 0); ctx.lineTo(sx(hx), sy(hy)); ctx.stroke();
+    ctx.fillStyle = "#ffe500"; ctx.beginPath(); ctx.arc(sx(hx), sy(hy), 5, 0, 7); ctx.fill(); ctx.stroke();
+    if (hang >= 1) block(hx, hy - 18, tower.length, Math.cos(t * speed()) * .12);
+    else if (hang > 0) block(hx, hy - 18 + (1 - hang) * 30, tower.length);
+  }
+  if (drop) block(drop.x, drop.y, drop.k);
+  for (const f of falling) block(f.x, f.y, f.k, f.a);
+  if (msg) {
+    msg.life -= dt; ctx.globalAlpha = Math.max(0, Math.min(1, msg.life * 2));
+    ctx.font = `${Math.min(34, W / 12)}px Bungee, Rubik, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = INK; ctx.fillText(msg.t, W / 2 + 3, H * .32 + 3); ctx.fillStyle = "#ffe500"; ctx.fillText(msg.t, W / 2, H * .32);
+    ctx.globalAlpha = 1; if (msg.life <= 0) msg = null;
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- sound (soft, can be turned off) / vibration: same switches as the other games ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function bloop(f1, f2, d, vol) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .12);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .15);
+}
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = e => { e.stopPropagation(); soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { location.href = "../"; };
+
+drawSound(); resize(); newGame(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

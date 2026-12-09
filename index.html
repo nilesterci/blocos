@@ -37,6 +37,7 @@
   #m { background: #7a1f3d; }
   #e { background: #5a2a12; }
   #k { background: #123f66; }
+  #t { background: #2b5d1f; }
 </style>
 </head>
 <body>
@@ -133,6 +134,10 @@
   <svg class="pic" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="12" fill="#3d1d78" stroke="#160a2e" stroke-width="4"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 22 H78 V50" stroke="#160a2e" stroke-width="14"/><path d="M22 22 H78 V50" stroke="#ff2d2d" stroke-width="8"/><path d="M22 50 V78 H78" stroke="#160a2e" stroke-width="14"/><path d="M22 50 V78 H78" stroke="#ffe500" stroke-width="8"/></g><g stroke="#160a2e" stroke-width="3"><circle cx="22" cy="22" r="10" fill="#ff2d2d"/><circle cx="78" cy="50" r="10" fill="#ff2d2d"/><circle cx="22" cy="50" r="10" fill="#ffe500"/><circle cx="78" cy="78" r="10" fill="#ffe500"/></g></svg>
   <div><b>Liga as Cores</b><span id="kLvl"></span></div>
 </a>
+<a id="t" href="torre/">
+  <svg class="pic" viewBox="0 0 100 100"><path d="M50 0 L64 18" stroke="#160a2e" stroke-width="3"/><g stroke="#160a2e" stroke-width="4"><rect x="48" y="16" width="36" height="16" rx="5" fill="#ff5ab4" transform="rotate(8 66 24)"/><rect x="28" y="40" width="40" height="16" rx="5" fill="#00d9ff"/><rect x="24" y="58" width="40" height="16" rx="5" fill="#ffe500"/><rect x="30" y="76" width="40" height="16" rx="5" fill="#ff2d2d"/></g><text x="48" y="53" text-anchor="middle" font-size="12">🐸</text><text x="44" y="71" text-anchor="middle" font-size="12">🐶</text><text x="50" y="89" text-anchor="middle" font-size="12">🐱</text></svg>
+  <div><b>Torre</b><span id="tLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -165,6 +170,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("eLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Estoure grupos da mesma cor"; }
 { let x = null; try { x = JSON.parse(localStorage.cores); } catch (_) {}
   document.getElementById("kLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Ligue as bolinhas da mesma cor"; }
+{ let x = null; try { x = JSON.parse(localStorage.torre); } catch (_) {}
+  document.getElementById("tLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Empilhe a torre mais alta"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
