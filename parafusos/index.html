@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Parafusos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; }
+  body { display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px); }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  .mid { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; line-height: 1.1; }
+  #lvl { font-size: 26px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  #info { font-size: 13px; color: var(--lime); }
+  #wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  svg { max-width: 100%; max-height: 100%; overflow: visible; }
+  .plate { transition: transform .9s cubic-bezier(.5,0,.9,.6), opacity .9s; pointer-events: none; }
+  .plate.fall { opacity: 0; }
+  .screw { cursor: pointer; transition: transform .25s; }
+  .screw.sel { transform: translateY(-.22px) scale(1.15); }
+  .screw.no { animation: no .3s; }
+  @keyframes no { 25% { translate: -.08px 0; } 75% { translate: .08px 0; } }
+  .hole { cursor: pointer; }
+  .bar { display: flex; justify-content: center; gap: 14px; }
+  .bt { font-family: Bungee, Rubik, sans-serif; font-size: 13px; color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink);
+        padding: 8px 4px 6px; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .bt span { font-size: 24px; line-height: 1; }
+  .bt:nth-child(1) { background: var(--cyan); rotate: -1deg; } .bt:nth-child(2) { background: var(--lime); rotate: 1deg; }
+  .bt:disabled { opacity: .45; }
+  .bt:active:not(:disabled), .sm:active, .card button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+  #msg { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 110px); translate: -50% 0; background: var(--ink); color: #fff; font-weight: 800;
+         padding: 8px 14px; border-radius: 12px; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; z-index: 5; }
+  #msg.show { opacity: 1; }
+  #win { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.65); z-index: 9; }
+  #win.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0 0 14px; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 28px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 22px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 22px; box-shadow: 4px 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="mid"><div id="lvl">Fase 1</div><div id="info"></div></div>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="wrap"></div>
+<div class="bar">
+  <button class="bt" id="undo"><span>↶</span>Volta</button>
+  <button class="bt" id="restart"><span>↻</span>De novo</button>
+</div>
+<div id="msg"></div>
+<div id="win"><div class="card"><h2 id="winT">Muito bem!</h2><button id="next">Próxima fase</button></div></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const COLS = 5, ROWS = 7, PAD = .4;
+const COLORS = ["#ff2d2d", "#ffe500", "#2f5bff", "#7dff1a", "#ff8a00", "#b04dff", "#00d9ff", "#ff5ab4", "#8b4a1c", "#3dffc5"];
+const platesFor = lv => Math.min(14, 2 + lv);
+
+// ---------- rules ----------
+// plate: {x0, y0, x1, y1, k, alive}, corners are holes; screw: {c, r, p} where p = plate it holds (-1 = loose in a hole)
+const covers = (P, c, r) => c >= P.x0 && c <= P.x1 && r >= P.y0 && r <= P.y1;
+const blocked = (L, s) => s.p >= 0 && L.plates.some((Q, j) => j > s.p && Q.alive && covers(Q, s.c, s.r));
+const screwAt = (L, c, r) => L.screws.find(s => s.c === c && s.r === r);
+const freeHole = (L, c, r) => !screwAt(L, c, r) && !L.plates.some(P => P.alive && covers(P, c, r));
+function freeHoles(L) { const o = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (freeHole(L, c, r)) o.push([c, r]); return o; }
+// move a screw to a hole; a plate with no screws left falls. Returns the plate that fell, or -1.
+function move(L, s, c, r) {
+  const p = s.p; s.c = c; s.r = r; s.p = -1;
+  if (p >= 0 && !L.screws.some(x => x.p === p)) { L.plates[p].alive = false; return p; }
+  return -1;
+}
+// greedy: take off any plate whose screws are all free and fit in the free holes. If every plate comes off, the level can be solved.
+function solvable(L0) {
+  const L = JSON.parse(JSON.stringify(L0));
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let p = L.plates.length - 1; p >= 0; p--) {
+      if (!L.plates[p].alive) continue;
+      const mine = L.screws.filter(s => s.p === p);
+      if (mine.some(s => blocked(L, s))) continue;
+      const holes = freeHoles(L);
+      if (holes.length < mine.length) continue;
+      mine.forEach((s, i) => move(L, s, holes[i][0], holes[i][1])); changed = true;
+    }
+  }
+  return L.plates.every(P => !P.alive);
+}
+
+// ---------- levels: plates dropped on top of each other at random, kept only if the greedy check clears them ----------
+function makeLevel(lv) {
+  const n = platesFor(lv);
+  for (let tries = 0; ; tries++) {
+    const L = { plates: [], screws: [] };
+    for (let i = 0; i < n * 30 && L.plates.length < n; i++) {
+      const kind = Math.random();
+      const dx = kind < .4 ? 1 + Math.floor(Math.random() * 3) : kind < .8 ? 0 : 1, dy = kind < .4 ? 0 : kind < .8 ? 1 + Math.floor(Math.random() * 3) : 1; // bar, bar, square
+      let x0 = Math.floor(Math.random() * COLS), y0 = Math.floor(Math.random() * ROWS), holes;
+      // most new plates go over an existing screw, so plates pile up and bury each other
+      if (L.screws.length && Math.random() < .85) { const a = L.screws[Math.floor(Math.random() * L.screws.length)]; x0 = a.c - Math.floor(Math.random() * (dx + 1)); y0 = a.r - Math.floor(Math.random() * (dy + 1)); }
+      const x1 = x0 + dx, y1 = y0 + dy;
+      if (x0 < 0 || y0 < 0 || x1 >= COLS || y1 >= ROWS) continue;
+      holes = kind < .8 ? [[x0, y0], [x1, y1]] : (Math.random() < .5 ? [[x0, y0], [x1, y1]] : [[x1, y0], [x0, y1]]);
+      if (kind < .8 && (x1 - x0 === 3 || y1 - y0 === 3)) holes.push([(x0 + x1) / 2 | 0, (y0 + y1) / 2 | 0]); // long bars get a middle screw too
+      if (holes.some(([c, r]) => screwAt(L, c, r))) continue;
+      const p = L.plates.length;
+      L.plates.push({ x0, y0, x1, y1, k: p % COLORS.length, alive: true });
+      holes.forEach(([c, r]) => L.screws.push({ c, r, p }));
+    }
+    if (L.plates.length < n || freeHoles(L).length < 2) continue;
+    const stuck = L.screws.filter(s => blocked(L, s)).length;
+    if (stuck < Math.min(n, 2 + lv / 2) && tries < 300) continue; // want some plates buried under others
+    if (solvable(L)) return L;
+  }
+}
+{ // self-check: a plate over another's screw blocks it; removing the top one frees it
+  const L = { plates: [{ x0: 0, y0: 0, x1: 2, y1: 0, k: 0, alive: true }, { x0: 1, y0: 0, x1: 1, y1: 1, k: 1, alive: true }], screws: [{ c: 0, r: 0, p: 0 }, { c: 2, r: 0, p: 0 }, { c: 1, r: 1, p: 1 }] };
+  console.assert(!blocked(L, L.screws[2]) && solvable(L), "rules");
+  const M = { plates: [{ x0: 0, y0: 0, x1: 1, y1: 0, k: 0, alive: true }, { x0: 0, y0: 0, x1: 0, y1: 2, k: 1, alive: true }], screws: [{ c: 0, r: 0, p: 1 }, { c: 0, r: 2, p: 1 }, { c: 1, r: 0, p: 0 }] };
+  console.assert(blocked(M, M.screws[0]) === false && blocked(M, M.screws[2]) === false, "rules2");
+}
+
+// ---------- state ----------
+let S = { lv: 1, L: null, start: null };
+try { Object.assign(S, JSON.parse(localStorage.parafusos)); } catch (_) {}
+const save = () => { localStorage.parafusos = JSON.stringify(S); };
+let sel = null, hist = [], busy = false;
+function startLevel(fresh) {
+  if (fresh || !S.start) S.start = makeLevel(S.lv);
+  S.L = JSON.parse(JSON.stringify(S.start)); sel = null; hist = [];
+  save(); $("win").classList.remove("show"); draw();
+}
+
+// ---------- drawing (SVG, 1 unit = 1 hole spacing) ----------
+const NS = "http://www.w3.org/2000/svg";
+let svg, plateEls = [];
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function draw() {
+  const L = S.L; $("wrap").innerHTML = "";
+  svg = el("svg", { viewBox: `-.8 -.8 ${COLS + .6} ${ROWS + .6}` }, $("wrap"));
+  svg.style.width = "min(100%, 520px)";
+  el("rect", { x: -.75, y: -.75, width: COLS + .5, height: ROWS + .5, rx: .4, fill: "#3d1d78", stroke: "#160a2e", "stroke-width": .08 }, svg);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const g = el("g", { class: "hole" }, svg);
+    el("circle", { cx: c, cy: r, r: .45, fill: "transparent" }, g);
+    el("circle", { cx: c, cy: r, r: .2, fill: "#1b0b3a", stroke: "#0e0620", "stroke-width": .05 }, g);
+    g.onclick = () => tapHole(c, r);
+  }
+  plateEls = [];
+  L.plates.forEach((P, p) => {
+    if (!P.alive) { plateEls.push(null); return; }
+    const g = el("g", { class: "plate" }, svg);
+    el("rect", { x: P.x0 - PAD + .06, y: P.y0 - PAD + .08, width: P.x1 - P.x0 + 2 * PAD, height: P.y1 - P.y0 + 2 * PAD, rx: PAD, fill: "#160a2e" }, g);
+    el("rect", { x: P.x0 - PAD, y: P.y0 - PAD, width: P.x1 - P.x0 + 2 * PAD, height: P.y1 - P.y0 + 2 * PAD, rx: PAD, fill: COLORS[P.k], "fill-opacity": .72, stroke: "#160a2e", "stroke-width": .07 }, g);
+    for (let r = P.y0; r <= P.y1; r++) for (let c = P.x0; c <= P.x1; c++) el("circle", { cx: c, cy: r, r: .13, fill: "rgba(0,0,0,.25)" }, g);
+    plateEls.push(g);
+    L.screws.forEach((s, i) => { if (s.p === p) screw(s, i); }); // a plate's screws sit on it, under the plates above
+  });
+  L.screws.forEach((s, i) => { if (s.p < 0) screw(s, i); });
+  $("lvl").textContent = "Fase " + S.lv;
+  $("info").textContent = "Placas: " + L.plates.filter(P => P.alive).length + " · furos livres: " + freeHoles(L).length;
+  $("undo").disabled = !hist.length;
+}
+function screw(s, i) {
+  const g = el("g", { class: "screw" + (sel === i ? " sel" : "") }, svg); g.style.transformOrigin = `${s.c}px ${s.r}px`; g.style.transformBox = "view-box";
+  el("circle", { cx: s.c, cy: s.r, r: .45, fill: "transparent" }, g);
+  el("circle", { cx: s.c + .04, cy: s.r + .06, r: .27, fill: "#160a2e" }, g);
+  el("circle", { cx: s.c, cy: s.r, r: .27, fill: "#d9dde8", stroke: "#160a2e", "stroke-width": .06 }, g);
+  el("path", { d: `M${s.c - .14} ${s.r}h.28M${s.c} ${s.r - .14}v.28`, stroke: "#5b6275", "stroke-width": .07, "stroke-linecap": "round" }, g);
+  g.onclick = e => { e.stopPropagation(); tapScrew(i, g); };
+}
+
+// ---------- play ----------
+function tapScrew(i, g) {
+  if (busy) return;
+  unlockAudio();
+  const s = S.L.screws[i];
+  if (blocked(S.L, s)) { g.classList.remove("no"); void g.getBoundingClientRect(); g.classList.add("no"); say("Tem uma placa por cima"); bloop(220, 180, .08, .1); return; }
+  sel = sel === i ? null : i; bloop(500, 650, .06, .1); draw();
+}
+function tapHole(c, r) {
+  if (busy || sel === null) return;
+  if (!freeHole(S.L, c, r)) { if (!screwAt(S.L, c, r)) say("Esse furo está tapado por uma placa"); return; }
+  hist.push(JSON.stringify(S.L));
+  const s = S.L.screws[sel], fell = move(S.L, s, c, r); sel = null;
+  bloop(400, 300, .08, .12);
+  if (fell >= 0) {
+    busy = true; const g = plateEls[fell];
+    if (g) { g.style.transform = `translate(${(Math.random() - .5) * 2}px, ${ROWS + 3}px) rotate(${(Math.random() - .5) * 60}deg)`; g.style.transformBox = "fill-box"; g.style.transformOrigin = "center"; g.classList.add("fall"); }
+    bloop(500, 250, .3, .16); vibrate(30);
+    setTimeout(() => { busy = false; draw(); save(); if (S.L.plates.every(P => !P.alive)) setTimeout(win, 200); else if (stuckNow()) say("Sem saída: use Volta ou De novo"); }, 650);
+  } else { draw(); save(); if (stuckNow()) say("Sem saída: use Volta ou De novo"); }
+}
+// stuck = no free screw can go anywhere useful (no free holes, or every screw buried)
+const stuckNow = () => !freeHoles(S.L).length || S.L.screws.every(s => blocked(S.L, s) || s.p < 0) && S.L.plates.some(P => P.alive);
+function win() { bloop(400, 800, .3, .2); vibrate([40, 60, 40]); $("winT").textContent = "Fase " + S.lv + " completa!"; $("win").classList.add("show"); }
+$("next").onclick = () => { S.lv++; startLevel(true); };
+$("undo").onclick = () => { if (busy || !hist.length) return; S.L = JSON.parse(hist.pop()); sel = null; save(); draw(); };
+$("restart").onclick = () => { if (!busy) startLevel(false); };
+let msgT;
+function say(t) { $("msg").textContent = t; $("msg").classList.add("show"); clearTimeout(msgT); msgT = setTimeout(() => $("msg").classList.remove("show"), 2200); }
+
+// ---------- sound (soft, can be turned off) / vibration: same switches as the other games ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function bloop(f1, f2, d, vol) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .12);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .15);
+}
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { save(); location.href = "../"; };
+
+drawSound();
+if (S.L && S.start) { draw(); if (S.L.plates.every(P => !P.alive)) win(); } else startLevel(true);
+</script>
+</body>
+</html>

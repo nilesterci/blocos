@@ -38,6 +38,7 @@
   #e { background: #5a2a12; }
   #k { background: #123f66; }
   #t { background: #2b5d1f; }
+  #q { background: #4a4f63; }
 </style>
 </head>
 <body>
@@ -138,6 +139,10 @@
   <svg class="pic" viewBox="0 0 100 100"><path d="M50 0 L64 18" stroke="#160a2e" stroke-width="3"/><g stroke="#160a2e" stroke-width="4"><rect x="48" y="16" width="36" height="16" rx="5" fill="#ff5ab4" transform="rotate(8 66 24)"/><rect x="28" y="40" width="40" height="16" rx="5" fill="#00d9ff"/><rect x="24" y="58" width="40" height="16" rx="5" fill="#ffe500"/><rect x="30" y="76" width="40" height="16" rx="5" fill="#ff2d2d"/></g><text x="48" y="53" text-anchor="middle" font-size="12">🐸</text><text x="44" y="71" text-anchor="middle" font-size="12">🐶</text><text x="50" y="89" text-anchor="middle" font-size="12">🐱</text></svg>
   <div><b>Torre</b><span id="tLvl"></span></div>
 </a>
+<a id="q" href="parafusos/">
+  <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4"><rect x="8" y="14" width="70" height="24" rx="12" fill="#ff5ab4" fill-opacity=".85"/><rect x="40" y="8" width="24" height="80" rx="12" fill="#2f5bff" fill-opacity=".85"/><circle cx="20" cy="26" r="8" fill="#d9dde8"/><circle cx="52" cy="20" r="8" fill="#d9dde8"/><circle cx="52" cy="76" r="8" fill="#d9dde8"/></g><g stroke="#5b6275" stroke-width="3" stroke-linecap="round"><path d="M16 26h8M20 22v8M48 20h8M52 16v8M48 76h8M52 72v8"/></g></svg>
+  <div><b>Parafusos</b><span id="qLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -172,6 +177,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("kLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Ligue as bolinhas da mesma cor"; }
 { let x = null; try { x = JSON.parse(localStorage.torre); } catch (_) {}
   document.getElementById("tLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Empilhe a torre mais alta"; }
+{ let x = null; try { x = JSON.parse(localStorage.parafusos); } catch (_) {}
+  document.getElementById("qLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Tire os parafusos e solte as placas"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
