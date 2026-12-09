@@ -28,6 +28,7 @@
   #d { background: #5b1a7a; }
   #o { background: #1d3f7a; }
   #s { background: #6a1f55; }
+  #l { background: #1f5c4a; }
   .pic { width: 96px; height: 96px; flex: none; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .grid i { border-radius: 6px; }
@@ -109,6 +110,14 @@
   </svg>
   <div><b>Despeja!</b><span id="sLvl"></span></div>
 </a>
+<a id="l" href="liga/">
+  <svg class="pic" viewBox="0 0 100 100">
+    <rect x="6" y="6" width="38" height="38" rx="9" fill="#fff7e6" stroke="#160a2e" stroke-width="4"/><text x="25" y="34" text-anchor="middle" font-size="24">🍎</text><rect x="56" y="6" width="38" height="38" rx="9" fill="#fff7e6" stroke="#160a2e" stroke-width="4"/><text x="75" y="34" text-anchor="middle" font-size="24">🐸</text><rect x="6" y="56" width="38" height="38" rx="9" fill="#fff7e6" stroke="#160a2e" stroke-width="4"/><text x="25" y="84" text-anchor="middle" font-size="24">🐸</text><rect x="56" y="56" width="38" height="38" rx="9" fill="#fff7e6" stroke="#160a2e" stroke-width="4"/><text x="75" y="84" text-anchor="middle" font-size="24">🍎</text>
+    <path d="M25 44 V50 H75 V56" fill="none" stroke="#160a2e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 44 V50 H75 V56" fill="none" stroke="#ffe500" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div><b>Liga-Liga</b><span id="lLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -132,6 +141,9 @@ document.getElementById("oBest").textContent = bo && bo.best ? "🏆 Recorde: " 
 let dp = null;
 try { dp = JSON.parse(localStorage.despeja); } catch (_) {}
 document.getElementById("sLvl").textContent = dp && dp.lv > 1 ? "⭐ Fase " + dp.lv : "Separe as cores nos tubos";
+let lg = null;
+try { lg = JSON.parse(localStorage.liga); } catch (_) {}
+document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg.lv : "Ligue as figuras iguais";
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });

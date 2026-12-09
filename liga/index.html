@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Liga-Liga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; }
+  body { display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px); }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  .mid { flex: 1; text-align: center; }
+  #lvl { font-family: Bungee, Rubik, sans-serif; font-size: 26px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .prog { width: 140px; height: 10px; margin: 4px auto 0; border-radius: 5px; border: 2px solid var(--ink); background: rgba(255,255,255,.15); overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--lime); transition: width .3s; }
+  #wrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; }
+  #board { position: relative; display: grid; }
+  .tile { border: 3px solid var(--ink); border-radius: 22%; background: #fff7e6; box-shadow: 3px 4px 0 var(--ink); display: flex; align-items: center; justify-content: center;
+          cursor: pointer; transition: transform .15s, opacity .25s, background .15s; line-height: 1; }
+  .tile.sel { background: var(--yellow); transform: translateY(-4px) scale(1.06); }
+  .tile.hint { background: var(--lime); }
+  .tile.gone { opacity: 0; transform: scale(.3); pointer-events: none; }
+  .tile.no { animation: no .3s; }
+  @keyframes no { 25% { translate: -5px 0; } 75% { translate: 5px 0; } }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .bar { display: flex; justify-content: center; gap: 14px; }
+  .bt { font-family: Bungee, Rubik, sans-serif; font-size: 13px; color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink);
+        padding: 8px 4px 6px; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .bt span { font-size: 24px; line-height: 1; }
+  .bt:nth-child(1) { background: var(--pink); color: #fff; rotate: -2deg; } .bt:nth-child(2) { background: var(--yellow); rotate: 1deg; } .bt:nth-child(3) { background: var(--cyan); rotate: -1deg; }
+  .bt:active, .sm:active, .card button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+  #msg { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 110px); translate: -50% 0; background: var(--ink); color: #fff; font-weight: 800;
+         padding: 8px 14px; border-radius: 12px; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; z-index: 5; }
+  #msg.show { opacity: 1; }
+  #win { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.65); z-index: 9; }
+  #win.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0 0 14px; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 30px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 22px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 22px; box-shadow: 4px 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="mid"><div id="lvl">Fase 1</div><div class="prog"><i id="prog"></i></div></div>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="wrap"><div id="board"></div></div>
+<div class="bar">
+  <button class="bt" id="shuffle"><span>🔀</span>Mistura</button>
+  <button class="bt" id="hint"><span>💡</span>Dica</button>
+  <button class="bt" id="restart"><span>↻</span>De novo</button>
+</div>
+<div id="msg"></div>
+<div id="win"><div class="card"><h2 id="winT">Muito bem!</h2><button id="next">Próxima fase</button></div></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const KINDS = ["🍎", "🍌", "🍇", "🍓", "🍉", "🍒", "🍑", "🍍", "🥝", "🍋", "🥕", "🌽", "🐶", "🐱", "🐸", "🐼", "🦁", "🐷", "🐙", "🦋", "⭐", "🌈", "🚗", "⚽"];
+// board size per level (rows x cols); after the table it stays at the biggest
+const SIZES = [[4, 4], [4, 5], [5, 6], [6, 6], [6, 7], [8, 6], [8, 7], [9, 8], [10, 8]];
+const sizeFor = lv => SIZES[Math.min(lv, SIZES.length) - 1];
+const kindsFor = lv => { const [r, c] = sizeFor(lv); return Math.min(KINDS.length, Math.max(4, Math.round(r * c / 4)) + Math.max(0, lv - SIZES.length)); };
+
+// ---------- rules: two equal tiles connect with a line of at most 2 turns through empty cells (the ring around the board counts as empty) ----------
+// G: (R+2) x (C+2) grid, -1 = empty. Returns the corner points of the line, or null.
+function link(G, a, b) {
+  const R = G.length, C = G[0].length, D = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+  const best = new Map(), q = [];
+  for (let d = 0; d < 4; d++) q.push([a[0], a[1], d, 0, [a]]);
+  while (q.length) {
+    const [r, c, d, t, pts] = q.shift();
+    let nr = r + D[d][0], nc = c + D[d][1];
+    while (nr >= 0 && nc >= 0 && nr < R && nc < C) {
+      if (nr === b[0] && nc === b[1]) return [...pts, b];
+      if (G[nr][nc] !== -1) break;
+      if (t < 2) for (let e = 0; e < 4; e++) {
+        if (e === d || e === (d + 2) % 4) continue;
+        const k = nr * C + nc + "," + e;
+        if ((best.get(k) ?? 9) <= t + 1) continue;
+        best.set(k, t + 1); q.push([nr, nc, e, t + 1, [...pts, [nr, nc]]]);
+      }
+      nr += D[d][0]; nc += D[d][1];
+    }
+  }
+  return null;
+}
+function findPair(G) {
+  const by = new Map();
+  for (let r = 0; r < G.length; r++) for (let c = 0; c < G[0].length; c++) if (G[r][c] >= 0) {
+    const k = G[r][c]; if (!by.has(k)) by.set(k, []); by.get(k).push([r, c]);
+  }
+  for (const list of by.values()) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++)
+    if (link(G, list[i], list[j])) return [list[i], list[j]];
+  return null;
+}
+// greedy clear: if it empties the board, the layout can be solved
+function clears(G0) {
+  const G = G0.map(r => r.slice()); let p;
+  while ((p = findPair(G))) { G[p[0][0]][p[0][1]] = G[p[1][0]][p[1][1]] = -1; }
+  return G.every(r => r.every(v => v === -1));
+}
+{ // self-check: neighbors link, blocked pair doesn't, around-the-edge path works
+  const G = [[-1, -1, -1, -1], [-1, 0, 0, -1], [-1, -1, -1, -1]];
+  console.assert(link(G, [1, 1], [1, 2]), "adjacent");
+  const H = [[-1, -1, -1, -1, -1], [-1, 0, 1, 0, -1], [-1, 1, 2, 1, -1], [-1, 2, 1, 2, -1], [-1, -1, -1, -1, -1]];
+  console.assert(link(H, [1, 1], [1, 3]), "over the top edge");
+  console.assert(!link(H, [2, 2], [3, 1]) && !link(H, [2, 1], [3, 2]), "blocked");
+}
+
+// ---------- levels ----------
+function deal(cells, nk) {
+  const pairs = cells.length / 2, vals = [];
+  for (let i = 0; i < pairs; i++) { const k = i < nk ? i : Math.floor(Math.random() * nk); vals.push(k, k); }
+  for (let i = vals.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [vals[i], vals[j]] = [vals[j], vals[i]]; }
+  return vals;
+}
+function makeLevel(lv) {
+  const [R, C] = sizeFor(lv), nk = kindsFor(lv);
+  const kinds = KINDS.slice().sort(() => Math.random() - .5).slice(0, nk);
+  for (;;) {
+    const G = Array.from({ length: R + 2 }, () => Array(C + 2).fill(-1)), cells = [];
+    for (let r = 1; r <= R; r++) for (let c = 1; c <= C; c++) cells.push([r, c]);
+    const vals = deal(cells, nk); cells.forEach(([r, c], i) => G[r][c] = vals[i]);
+    if (clears(G)) return { G, kinds };
+  }
+}
+// shuffle what's left (keeps the same places), always into a layout that can be cleared
+function reshuffle() {
+  const cells = [], vals = [];
+  S.G.forEach((row, r) => row.forEach((v, c) => { if (v >= 0) { cells.push([r, c]); vals.push(v); } }));
+  for (let tries = 0; tries < 300; tries++) {
+    for (let i = vals.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [vals[i], vals[j]] = [vals[j], vals[i]]; }
+    cells.forEach(([r, c], i) => S.G[r][c] = vals[i]);
+    if (clears(S.G)) break;
+  }
+}
+
+// ---------- state ----------
+let S = { lv: 1, G: null, start: null, kinds: null };
+try { Object.assign(S, JSON.parse(localStorage.liga)); } catch (_) {}
+const save = () => { localStorage.liga = JSON.stringify(S); };
+let sel = null, busy = false, total = 0;
+function startLevel(fresh) {
+  if (fresh || !S.start) { const L = makeLevel(S.lv); S.start = L.G; S.kinds = L.kinds; }
+  S.G = S.start.map(r => r.slice()); sel = null;
+  save(); build(); $("win").classList.remove("show");
+}
+
+// ---------- drawing ----------
+let tiles = [], cell = 40, svg;
+function build() {
+  const b = $("board"), R = S.G.length - 2, C = S.G[0].length - 2, wrap = $("wrap").getBoundingClientRect();
+  cell = Math.floor(Math.min(72, (wrap.width - 4) / (C + .3), (wrap.height - 16) / (R + .6)));
+  b.innerHTML = ""; tiles = [];
+  b.style.gridTemplateColumns = `repeat(${C}, ${cell}px)`; b.style.gridAutoRows = cell + "px"; b.style.gap = "0";
+  for (let r = 1; r <= R; r++) for (let c = 1; c <= C; c++) {
+    const t = document.createElement("div"); t.className = "tile"; t.style.margin = (cell * .05) + "px"; t.style.fontSize = (cell * .55) + "px";
+    t.onclick = () => tap(r, c); b.appendChild(t); (tiles[r] ||= [])[c] = t;
+  }
+  svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); b.appendChild(svg);
+  total = S.start.flat().filter(v => v >= 0).length;
+  $("lvl").textContent = "Fase " + S.lv; draw();
+}
+function draw() {
+  S.G.forEach((row, r) => row.forEach((v, c) => {
+    const t = tiles[r] && tiles[r][c]; if (!t) return;
+    t.textContent = v >= 0 ? S.kinds[v] : ""; t.classList.toggle("gone", v < 0);
+    t.classList.toggle("sel", !!sel && sel[0] === r && sel[1] === c);
+  }));
+  const left = S.G.flat().filter(v => v >= 0).length;
+  $("prog").style.width = (100 * (1 - left / total)) + "%";
+}
+function line(pts) {
+  // tile (r, c) center in board pixels; points on the empty ring around the board sit just outside its edge
+  const R1 = S.G.length - 1, C1 = S.G[0].length - 1;
+  const p = pts.map(([r, c]) => [c === 0 ? -cell * .15 : c === C1 ? (c - 1) * cell + cell * .15 : (c - .5) * cell,
+                                 r === 0 ? -cell * .15 : r === R1 ? (r - 1) * cell + cell * .15 : (r - .5) * cell]);
+  const d = p.map(([x, y]) => x + "," + y).join(" ");
+  svg.innerHTML = `<polyline points="${d}" fill="none" stroke="#160a2e" stroke-width="${cell * .2}" stroke-linecap="round" stroke-linejoin="round"/>
+                   <polyline points="${d}" fill="none" stroke="#ffe500" stroke-width="${cell * .1}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+// ---------- play ----------
+function tap(r, c) {
+  if (busy || S.G[r][c] < 0) return;
+  unlockAudio(); clearHint();
+  if (!sel) { sel = [r, c]; bloop(500, 600, .05, .1); draw(); return; }
+  if (sel[0] === r && sel[1] === c) { sel = null; draw(); return; }
+  if (S.G[sel[0]][sel[1]] !== S.G[r][c]) { sel = [r, c]; bloop(500, 600, .05, .1); draw(); return; }
+  const p = link(S.G, sel, [r, c]);
+  if (!p) {
+    const t = tiles[r][c]; t.classList.remove("no"); void t.offsetWidth; t.classList.add("no");
+    say("Essas não ligam: tem figura no caminho"); bloop(220, 180, .1, .12); return;
+  }
+  match(sel, [r, c], p);
+}
+async function match(a, b, p) {
+  busy = true; sel = null; line(p); draw();
+  tiles[a[0]][a[1]].classList.add("sel"); tiles[b[0]][b[1]].classList.add("sel");
+  bloop(520, 900, .12, .18); vibrate(25);
+  await wait(260);
+  S.G[a[0]][a[1]] = S.G[b[0]][b[1]] = -1; svg.innerHTML = ""; draw(); save();
+  busy = false;
+  if (S.G.every(r => r.every(v => v === -1))) return setTimeout(win, 300);
+  if (!findPair(S.G)) { await wait(400); reshuffle(); save(); draw(); say("Sem pares para ligar: misturei!"); }
+}
+function win() {
+  bloop(400, 800, .3, .2); vibrate([40, 60, 40]);
+  $("winT").textContent = "Fase " + S.lv + " completa!"; $("win").classList.add("show");
+}
+$("next").onclick = () => { S.lv++; startLevel(true); };
+$("restart").onclick = () => { if (!busy) startLevel(false); };
+$("shuffle").onclick = () => { if (busy) return; sel = null; clearHint(); reshuffle(); save(); draw(); bloop(300, 600, .15, .12); };
+let hinted = [];
+function clearHint() { hinted.forEach(t => t.classList.remove("hint")); hinted = []; }
+$("hint").onclick = () => {
+  if (busy) return;
+  clearHint(); const p = findPair(S.G); if (!p) return;
+  hinted = p.map(([r, c]) => tiles[r][c]); hinted.forEach(t => t.classList.add("hint"));
+};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let msgT;
+function say(t) { $("msg").textContent = t; $("msg").classList.add("show"); clearTimeout(msgT); msgT = setTimeout(() => $("msg").classList.remove("show"), 2200); }
+
+// ---------- sound (soft, can be turned off) / vibration: same switches as the other games ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function bloop(f1, f2, d, vol) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .12);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .15);
+}
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { save(); location.href = "../"; };
+addEventListener("resize", () => { if (!busy && S.G) build(); });
+
+// ---------- start ----------
+drawSound();
+if (S.G && S.start && S.kinds) { build(); if (S.G.every(r => r.every(v => v === -1))) win(); } else startLevel(true);
+</script>
+</body>
+</html>

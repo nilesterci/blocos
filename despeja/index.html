@@ -24,6 +24,7 @@
   .tube { position: relative; transition: transform .28s ease; transform-origin: 50% 0; cursor: pointer; z-index: 1; }
   .tube.up { transform: translateY(-22px); }
   .tube.fly { z-index: 5; }
+  .tube.drag { transition: none; z-index: 6; }
   .glass { position: absolute; inset: 0; border: 4px solid var(--ink); border-top: 0; border-radius: 0 0 999px 999px; overflow: hidden;
            background: rgba(255,255,255,.12); box-shadow: 4px 4px 0 var(--ink); }
   .glass::after { content: ""; position: absolute; left: 14%; top: 8%; width: 12%; height: 70%; border-radius: 9px; background: rgba(255,255,255,.28); }
@@ -144,7 +145,7 @@ function build() {
     for (let i = r * per; i < Math.min(n, (r + 1) * per); i++) {
       const t = document.createElement("div"); t.className = "tube"; t.style.width = w + "px"; t.style.height = h + "px";
       t.innerHTML = '<div class="glass"></div><div class="lip"></div><div class="cap"></div>';
-      t.onclick = () => tap(i); row.appendChild(t); els.push(t);
+      t.onclick = () => { if (!dragged) tap(i); dragged = false; }; t.onpointerdown = e => dragStart(e, i); row.appendChild(t); els.push(t);
     }
   }
   $("lvl").textContent = "Fase " + S.lv;
@@ -164,6 +165,33 @@ function draw(skip) {
 }
 
 // ---------- play ----------
+// ---------- drag a tube onto another to pour (taps still work) ----------
+let dragged = false, drag = null;
+function dragStart(e, i) {
+  if (busy || !S.tubes[i].length || full(S.tubes[i])) return;
+  const t = els[i]; try { t.setPointerCapture(e.pointerId); } catch (_) {}
+  drag = { i, x0: e.clientX, y0: e.clientY, base: null, over: -1, moved: false };
+  t.onpointermove = ev => {
+    const dx = ev.clientX - drag.x0, dy = ev.clientY - drag.y0;
+    if (!drag.moved && Math.hypot(dx, dy) < 12) return;
+    if (!drag.moved) { drag.moved = true; unlockAudio(); t.classList.add("drag"); sel = -1; draw(); drag.base = t.getBoundingClientRect(); }
+    t.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.max(-25, Math.min(25, dx / 6))}deg)`;
+    // the tube under the finger (a little wider than the glass, tubes are thin)
+    const over = els.findIndex((o, k) => { if (k === i) return false; const r = o.getBoundingClientRect(); return ev.clientX > r.left - 12 && ev.clientX < r.right + 12 && ev.clientY > r.top - 40 && ev.clientY < r.bottom + 20; });
+    if (over !== drag.over) { if (drag.over >= 0) els[drag.over].classList.remove("target"); if (over >= 0 && canPour(S.tubes, i, over)) els[over].classList.add("target"); drag.over = over; }
+  };
+  const end = () => {
+    t.onpointermove = t.onpointerup = t.onpointercancel = null;
+    const d = drag; drag = null;
+    if (!d || !d.moved) return;
+    dragged = true; setTimeout(() => { dragged = false; }, 50); // the click that follows a drag is not a tap
+    if (d.over >= 0) els[d.over].classList.remove("target");
+    t.classList.remove("drag");
+    if (d.over >= 0 && canPour(S.tubes, i, d.over)) doPour(i, d.over, d.base);
+    else { t.style.transform = ""; if (d.over >= 0) say("Aí não cabe essa cor"); }
+  };
+  t.onpointerup = t.onpointercancel = end;
+}
 function tap(i) {
   if (busy) return;
   unlockAudio();
@@ -176,10 +204,10 @@ function tap(i) {
   }
   doPour(sel, i);
 }
-async function doPour(a, b) {
+async function doPour(a, b, base) {
   busy = true; sel = -1;
   hist.push(S.tubes.map(t => t.slice()));
-  const ea = els[a], eb = els[b], ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect();
+  const ea = els[a], eb = els[b], ra = base || ea.getBoundingClientRect(), rb = eb.getBoundingClientRect();
   const dir = rb.left >= ra.left ? 1 : -1, wid = ra.width;
   // fly the source tube over the target and tip it
   ea.classList.remove("up"); ea.classList.add("fly");
