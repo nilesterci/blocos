@@ -22,6 +22,9 @@
   .sm:active, .bt:active, .th:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
 
   /* gallery */
+  #tabs { display: flex; gap: 8px; overflow-x: auto; touch-action: pan-x; margin-top: 10px; padding: 2px 2px 6px; flex: none; scrollbar-width: none; }
+  .tab { flex: none; font-family: Bungee, Rubik, sans-serif; font-size: 13px; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 7px 10px 5px; box-shadow: 3px 3px 0 var(--ink); }
+  .tab.on { background: var(--yellow); }
   #gal { flex: 1; overflow-y: auto; touch-action: pan-y; margin-top: 12px; padding: 4px 4px 12px;
          display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30%, 150px), 1fr)); gap: 12px; align-content: start; grid-auto-rows: max-content; }
   .th { position: relative; aspect-ratio: 1; background: #fff; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); padding: 0; overflow: hidden; }
@@ -61,6 +64,7 @@
   <div class="mid" id="title">Colorir</div>
   <button class="sm" id="sound" aria-label="Som">🔊</button>
 </div>
+<div id="tabs"></div>
 <div id="gal"></div>
 <div id="paint">
   <div id="wrap"><div id="pic"></div></div>
@@ -232,10 +236,84 @@ const PICS = [
 // the Twemoji drawings come after ours, so saved paintings keep their index
 const BGT = '<rect class="r" x="-2.6" y="-2.6" width="41.2" height="41.2" rx="3"/>';
 if (typeof TW !== "undefined") TW.forEach(([e, svg]) => PICS.push({ name: e, vb: "-3 -3 42 42", svg: BGT + svg }));
+
+// space set (added after the Twemoji ones: saved paintings keep their index)
+const STAR = (x, y, r, w = 4) => '<path class="r" style="stroke-width:' + w + '" d="M' + Array.from({ length: 10 }, (_, k) => {
+  const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .45 : r; return (x + q * Math.cos(a)).toFixed(1) + " " + (y + q * Math.sin(a)).toFixed(1); }).join(" L") + ' Z"/>';
+const SKY = (...pts) => pts.map(([x, y, r]) => STAR(x, y, r)).join("");
+PICS.push(
+  { name: "Saturno", cat: "espaco", svg: BG + SKY([40, 40, 14], [262, 46, 11], [50, 262, 12], [258, 250, 15], [150, 30, 8]) + `
+    <path class="r" fill-rule="evenodd" transform="rotate(-15 150 150)" d="M20 150 A130 34 0 1 0 280 150 A130 34 0 1 0 20 150 Z M58 150 A92 20 0 1 1 242 150 A92 20 0 1 1 58 150 Z"/>
+    <circle class="r" cx="150" cy="150" r="70"/>
+    <path class="r" d="M84 128 Q150 112 216 128 L220 140 Q150 124 80 140 Z"/><path class="r" d="M84 165 Q150 180 216 165 L212 180 Q150 195 88 180 Z"/>
+    <path class="r" transform="rotate(-15 150 150)" d="M20 150 A130 34 0 0 0 280 150 L242 150 A92 20 0 0 1 58 150 Z"/>` },
+  { name: "Terra e Lua", cat: "espaco", svg: BG + SKY([40, 50, 12], [150, 40, 9], [270, 160, 12], [262, 262, 10]) + `
+    <circle class="r" cx="130" cy="170" r="88"/>
+    <path class="r" d="M74 130 Q96 100 126 114 Q140 136 120 146 Q112 168 90 158 Q70 148 74 130 Z"/>
+    <path class="r" d="M150 176 Q176 156 196 174 Q202 200 180 220 Q160 230 150 212 Q140 194 150 176 Z"/>
+    <path class="r" d="M150 104 Q168 98 178 110 Q172 122 156 120 Z"/><path class="r" d="M70 200 Q84 192 96 204 Q92 220 76 216 Z"/>
+    <circle class="r" cx="240" cy="74" r="34"/><circle class="r" cx="228" cy="64" r="8" style="stroke-width:4"/><circle class="r" cx="252" cy="88" r="6" style="stroke-width:4"/><circle class="r" cx="250" cy="60" r="4" style="stroke-width:3"/>` },
+  { name: "Astronauta", cat: "espaco", svg: BG + SKY([40, 50, 13], [262, 60, 12], [36, 250, 10], [266, 240, 12]) + `
+    <rect class="r" x="86" y="118" width="128" height="110" rx="20"/>
+    <rect class="r" x="108" y="222" width="34" height="44" rx="12"/><rect class="r" x="158" y="222" width="34" height="44" rx="12"/>
+    <rect class="r" x="100" y="256" width="46" height="24" rx="11"/><rect class="r" x="154" y="256" width="46" height="24" rx="11"/>
+    <ellipse class="r" cx="94" cy="182" rx="18" ry="36" transform="rotate(25 94 182)"/><ellipse class="r" cx="206" cy="182" rx="18" ry="36" transform="rotate(-25 206 182)"/>
+    <circle class="r" cx="80" cy="210" r="15"/><circle class="r" cx="220" cy="210" r="15"/>
+    <rect class="r" x="100" y="148" width="100" height="90" rx="30"/>
+    <rect class="r" x="128" y="174" width="44" height="30" rx="6"/><circle class="r" cx="140" cy="189" r="5" style="stroke-width:3"/><circle class="r" cx="160" cy="189" r="5" style="stroke-width:3"/>
+    <path class="l" d="M150 40 V26"/><circle class="r" cx="150" cy="20" r="8" style="stroke-width:4"/>
+    <circle class="r" cx="150" cy="100" r="62"/><ellipse class="r" cx="150" cy="104" rx="44" ry="36"/>` + EYES(134, 166, 104, 7) + `
+    <path class="l" d="M140 120 Q150 128 160 120"/><ellipse class="r" cx="126" cy="84" rx="9" ry="5" style="stroke-width:3"/>` },
+  { name: "Lua", cat: "espaco", svg: BG + SKY([230, 50, 15], [260, 120, 10], [40, 40, 10], [250, 200, 12]) + `
+    <path class="r" d="M200 58 A100 100 0 1 0 200 242 A92 92 0 0 1 200 58 Z"/>
+    <path class="l" d="M84 128 Q94 138 106 128 M92 172 Q102 182 114 174"/><ellipse class="r" cx="84" cy="150" rx="9" ry="6" style="stroke-width:3"/>
+    <circle class="r" cx="128" cy="212" r="8" style="stroke-width:4"/><circle class="r" cx="130" cy="88" r="7" style="stroke-width:4"/>
+    <path class="r" d="M180 268 Q176 248 196 246 Q204 230 224 236 Q244 226 256 242 Q280 242 278 262 Q278 276 260 276 H196 Q180 276 180 268 Z"/>` },
+  { name: "Sistema Solar", cat: "espaco", svg: BG + `
+    <circle class="l" cx="-20" cy="150" r="145"/><circle class="l" cx="-20" cy="150" r="214"/><circle class="l" cx="-20" cy="150" r="276"/>
+    <circle class="r" cx="-20" cy="150" r="90"/>` + SKY([150, 36, 9], [276, 170, 9], [220, 270, 10]) + `
+    <circle class="r" cx="120" cy="110" r="16"/><circle class="r" cx="110" cy="215" r="11"/>
+    <circle class="r" cx="190" cy="192" r="24"/><path class="r" d="M176 180 Q190 176 204 182 L206 190 Q190 184 174 188 Z" style="stroke-width:3"/>
+    <ellipse class="r" cx="250" cy="90" rx="36" ry="9" transform="rotate(-15 250 90)"/><circle class="r" cx="250" cy="90" r="20"/>` },
+  { name: "Disco Voador", cat: "espaco", svg: BG + SKY([40, 40, 12], [262, 40, 14], [40, 150, 9], [262, 160, 10]) + `
+    <path class="r" d="M120 176 L74 284 H226 L180 176 Z"/>
+    <path class="r" d="M96 144 A54 54 0 0 1 204 144 Z"/>
+    <path class="l" d="M138 104 L128 80 M162 104 L172 80"/><circle class="r" cx="127" cy="77" r="6" style="stroke-width:4"/><circle class="r" cx="173" cy="77" r="6" style="stroke-width:4"/>
+    <ellipse class="r" cx="150" cy="124" rx="24" ry="22"/><ellipse class="d" cx="141" cy="122" rx="6" ry="8"/><ellipse class="d" cx="159" cy="122" rx="6" ry="8"/><path class="l" d="M144 136 Q150 140 156 136"/>
+    <ellipse class="r" cx="150" cy="150" rx="112" ry="30"/>
+    <circle class="r" cx="76" cy="154" r="8" style="stroke-width:4"/><circle class="r" cx="113" cy="160" r="8" style="stroke-width:4"/><circle class="r" cx="150" cy="162" r="8" style="stroke-width:4"/><circle class="r" cx="187" cy="160" r="8" style="stroke-width:4"/><circle class="r" cx="224" cy="154" r="8" style="stroke-width:4"/>` },
+  { name: "Foguete na Lua", cat: "espaco", svg: BG + SKY([40, 40, 12], [150, 50, 9], [190, 120, 8]) + `
+    <circle class="r" cx="240" cy="64" r="30"/><path class="r" d="M222 50 Q236 44 244 56 Q236 70 224 64 Z" style="stroke-width:4"/>
+    <path class="r" d="M3 214 Q80 192 150 208 T297 202 V277 Q297 297 277 297 H23 Q3 297 3 277 Z"/>
+    <ellipse class="r" cx="60" cy="250" rx="24" ry="9"/><ellipse class="r" cx="230" cy="262" rx="30" ry="10"/><ellipse class="r" cx="150" cy="272" rx="14" ry="6"/>
+    <path class="r" d="M88 214 L72 236 L96 230 Z"/><path class="r" d="M140 214 L156 236 L132 230 Z"/>
+    <path class="r" d="M90 222 Q86 130 114 92 Q142 130 138 222 Z"/><path class="r" d="M114 92 Q126 104 132 124 H96 Q102 104 114 92 Z"/>
+    <circle class="r" cx="114" cy="160" r="13"/>
+    <path class="l" d="M204 214 V128"/><path class="r" d="M204 128 H250 L240 142 L250 156 H204 Z"/>` },
+  { name: "Cometa", cat: "espaco", svg: BG + SKY([50, 230, 12], [140, 250, 9], [262, 230, 13], [60, 140, 8], [262, 40, 9]) + `
+    <path class="r" d="M196 76 Q110 66 24 30 Q90 100 190 128 Z"/>
+    <path class="r" d="M194 88 Q130 84 70 62 Q120 102 190 116 Z"/>
+    <circle class="r" cx="214" cy="104" r="32"/>` },
+);
+
+// gallery tabs: our 15 have their own category, the Twemoji ones go by code point
+const CAT15 = ["bichos", "bichos", "bichos", "bichos", "bichos", "bichos", "bichos", "bichos", "bichos", "bichos", "coisas", "veiculos", "comida", "comida", "espaco"];
+const IN = (c, ...rs) => rs.some(r => Array.isArray(r) ? c >= r[0] && c <= r[1] : c === r);
+function catOf(i) {
+  const p = PICS[i]; if (p.cat) return p.cat; if (i < 15) return CAT15[i];
+  const c = p.name.codePointAt(0), last = p.name.codePointAt(p.name.length - 1);
+  if (last === 0x1F680 || IN(c, 0x1F680, 0x1F6F8, 0x1F6F0, [0x1F30C, 0x1F30F], [0x1F311, 0x1F320], 0x1FA90, 0x2604, 0x1F52D, 0x1F47D, 0x2600, 0x2B50)) return "espaco";
+  if (IN(c, [0x1F400, 0x1F43C], [0x1F981, 0x1F9AE], 0x1F54A, 0x1F577, [0x1FAB0, 0x1FAB6], [0x1FAB8, 0x1FABA], [0x1FABC, 0x1FABF], [0x1FACE, 0x1FACF])) return "bichos";
+  if (IN(c, [0x1F331, 0x1F344], 0x1F490, 0x1FAB7, 0x1FABB)) return "plantas";
+  if (IN(c, [0x1F345, 0x1F37F], [0x1F950, 0x1F96F], [0x1F9C0, 0x1F9CB], [0x1FAD0, 0x1FADB])) return "comida";
+  if (IN(c, [0x1F681, 0x1F6FA])) return "veiculos";
+  return "coisas";
+}
+const TABS = [["todos", "⭐ Todos"], ["bichos", "🐶 Bichos"], ["espaco", "🚀 Espaço"], ["veiculos", "🚗 Veículos"], ["comida", "🍦 Comidas"], ["plantas", "🌷 Plantas"], ["coisas", "🎈 Coisas"]];
 const COLORS = ["#ff2b2b", "#ff8a00", "#ffe500", "#7dff1a", "#1fbf4a", "#00d9ff", "#1f6bff", "#8a3bff", "#ff1f6b",
                 "#ff9ecb", "#ffe0b0", "#f6b27a", "#8b4a1c", "#0b7a3b", "#8fd8ff", "#9aa0a6", "#3a3a3a", "#ffffff"];
 
-let S = { fills: {}, done: {}, color: 2 };
+let S = { fills: {}, done: {}, color: 2, tab: "todos" };
 try { Object.assign(S, JSON.parse(localStorage.colorir)); } catch (_) {}
 const save = () => { localStorage.colorir = JSON.stringify(S); };
 let cur = -1, undo = [];
@@ -249,8 +327,9 @@ const svgOf = (i, fills) => {
 };
 function gallery() {
   cur = -1; $("paint").style.display = "none"; $("gal").style.display = "grid"; $("title").textContent = "Colorir"; $("home").textContent = "🎮";
-  $("gal").innerHTML = "";
+  $("gal").innerHTML = ""; $("tabs").style.display = "flex"; tabs();
   PICS.forEach((p, i) => {
+    if (S.tab !== "todos" && catOf(i) !== S.tab) return;
     const b = document.createElement("button"); b.className = "th"; b.setAttribute("aria-label", p.name);
     b.innerHTML = svgOf(i, S.fills[i]) + (S.done[i] ? '<span class="star">⭐</span>' : "");
     b.onclick = () => { unlockAudio(); bloop(500, 700, .06, .1); open(i); };
@@ -258,7 +337,16 @@ function gallery() {
   });
   $("gal").insertAdjacentHTML("beforeend", '<div id="credit">Desenhos extras: Twemoji (CC-BY 4.0)</div>');
 }
+function tabs() {
+  $("tabs").innerHTML = "";
+  TABS.forEach(([k, label]) => {
+    const b = document.createElement("button"); b.className = "tab" + (S.tab === k ? " on" : ""); b.textContent = label;
+    b.onclick = () => { unlockAudio(); bloop(560, 700, .05, .08); S.tab = k; save(); gallery(); $("gal").scrollTop = 0; };
+    $("tabs").appendChild(b);
+  });
+}
 function open(i) {
+  $("tabs").style.display = "none";
   cur = i; undo = []; $("gal").style.display = "none"; $("paint").style.display = "flex"; $("title").textContent = PICS[i].name; $("home").textContent = "◀";
   $("pic").innerHTML = svgOf(i, S.fills[i]);
   [...$("pic").querySelectorAll(".r")].forEach((el, k) => { el.onpointerdown = e => { e.preventDefault(); paint(k, el); }; });
