@@ -39,6 +39,7 @@
   #k { background: #123f66; }
   #t { background: #2b5d1f; }
   #q { background: #4a4f63; }
+  #r { background: #b0175a; }
 </style>
 </head>
 <body>
@@ -143,6 +144,10 @@
   <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4"><rect x="8" y="14" width="70" height="24" rx="12" fill="#ff5ab4" fill-opacity=".85"/><rect x="40" y="8" width="24" height="80" rx="12" fill="#2f5bff" fill-opacity=".85"/><circle cx="20" cy="26" r="8" fill="#d9dde8"/><circle cx="52" cy="20" r="8" fill="#d9dde8"/><circle cx="52" cy="76" r="8" fill="#d9dde8"/></g><g stroke="#5b6275" stroke-width="3" stroke-linecap="round"><path d="M16 26h8M20 22v8M48 20h8M52 16v8M48 76h8M52 72v8"/></g></svg>
   <div><b>Parafusos</b><span id="qLvl"></span></div>
 </a>
+<a id="r" href="colorir/">
+  <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4" stroke-linejoin="round"><path d="M50 10 C78 10 94 30 92 52 C90 68 74 64 66 70 C58 76 68 90 52 90 C26 90 8 72 8 50 C8 28 26 10 50 10 Z" fill="#fff7e6"/><circle cx="30" cy="40" r="8" fill="#ff1f6b"/><circle cx="50" cy="28" r="8" fill="#ffe500"/><circle cx="72" cy="36" r="8" fill="#00d9ff"/><circle cx="30" cy="64" r="8" fill="#7dff1a"/></g></svg>
+  <div><b>Colorir</b><span id="rLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -179,6 +184,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("tLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Empilhe a torre mais alta"; }
 { let x = null; try { x = JSON.parse(localStorage.parafusos); } catch (_) {}
   document.getElementById("qLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Tire os parafusos e solte as placas"; }
+{ let x = null; try { x = JSON.parse(localStorage.colorir); } catch (_) {}
+  document.getElementById("rLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Pintar bichinhos"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
