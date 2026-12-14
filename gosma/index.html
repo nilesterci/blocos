@@ -188,15 +188,15 @@ function canhao(t) {
   }
   ctx.restore();
 }
-// pontos da mira até a primeira batida
+// pontos da mira (com a queda) até a primeira batida
 function raio(a) {
-  const pts = [], dx = Math.cos(a), dy = Math.sin(a);
-  let x = CANHAO.x, y = CANHAO.y;
-  for (let i = 0; i < 400; i++) {
-    x += dx * 0.05; y += dy * 0.05;
-    if (x < BR || x > COLS - BR || y > ROWS - BR) break;
+  const pts = [], h = 0.012;
+  let x = CANHAO.x, y = CANHAO.y, vx = Math.cos(a) * V0, vy = Math.sin(a) * V0;
+  for (let i = 0; i < 300; i++) {
+    vy += GRAV * h; x += vx * h; y += vy * h;
+    if (x < BR || x > COLS - BR || y > ROWS) break;
     if (G.ents.some(e => e.tipo !== "bola" && (x - e.x) ** 2 + (y - e.y) ** 2 < (RAD[e.tipo] + BR) ** 2)) break;
-    if (i % 6 === 0) pts.push({ x, y });
+    if (i % 5 === 0) pts.push({ x, y });
   }
   return pts;
 }

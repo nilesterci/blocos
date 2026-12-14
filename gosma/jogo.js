@@ -1,7 +1,8 @@
 "use strict";
 // Regras do Gosmas! sem desenho (unidade = 1 casa), para o jogo e para a simulação de balanço (sim.js).
 // Campo: COLS x ROWS casas, linha de defesa em y = 0, canhão acima dela. As gosmas sobem uma casa por rodada.
-const COLS = 7, ROWS = 11, BR = 0.13, SPD = 15;
+const COLS = 7, ROWS = 11, BR = 0.13;
+const V0 = 6.9, GRAV = 7.7, VMAX = 12.3, REST = 0.75, TETO = -1.25; // casas/s, casas/s²
 const RAD = { gosma: 0.42, pino: 0.17, bola: 0.24, chefe: 0.95 };
 const CANHAO = { x: COLS / 2, y: -0.7 };
 
@@ -60,45 +61,49 @@ function atirar(G, ang) { // ang em radianos, 0 = direita, PI/2 = para baixo
   G.faltam = G.bolas; G.tiro = 0; G.t = 0; G.estado = "voando";
 }
 
-function endireita(b) { // nunca deixa a bola andar quase na horizontal (ficaria quicando para sempre)
-  if (Math.abs(b.vy) < 0.25) { b.vy = b.vy < 0 ? -0.25 : 0.25; const l = Math.hypot(b.vx, b.vy); b.vx /= l; b.vy /= l; }
-}
-
 function passo(G, dt, pressa = 1) {
   const ev = [];
   if (G.estado !== "voando") return ev;
-  G.t += dt;
-  const v = SPD * pressa * (G.t > 8 ? 2.5 : 1);
+  dt *= pressa; G.t += dt;
   if (G.faltam > 0 && (G.tiro -= dt) <= 0) {
-    G.voando.push({ x: CANHAO.x, y: CANHAO.y, vx: G.dir.x, vy: G.dir.y }); G.faltam--; G.tiro = Math.min(0.075, 3 / G.bolas) / pressa; // muitas bolas: saem mais juntas
+    G.voando.push({ x: CANHAO.x, y: CANHAO.y, vx: G.dir.x * V0, vy: G.dir.y * V0, parada: 0 });
+    G.faltam--; G.tiro = Math.min(0.15, 5 / G.bolas); // muitas bolas: saem mais juntas
   }
-  const n = Math.max(1, Math.ceil(v * dt / 0.08)), h = dt / n;
+  const n = Math.max(1, Math.ceil(VMAX * dt / 0.06)), h = dt / n;
   for (let i = 0; i < n; i++) {
     for (const b of G.voando) {
-      b.x += b.vx * v * h; b.y += b.vy * v * h;
-      let bateu = false;
-      if (b.x < BR) { b.x = BR; b.vx = Math.abs(b.vx); bateu = true; }
-      if (b.x > COLS - BR) { b.x = COLS - BR; b.vx = -Math.abs(b.vx); bateu = true; }
-      if (b.y > ROWS - BR) { b.y = ROWS - BR; b.vy = -Math.abs(b.vy); bateu = true; }
+      b.vy += GRAV * h;
+      const v = Math.hypot(b.vx, b.vy);
+      if (v > VMAX) { b.vx *= VMAX / v; b.vy *= VMAX / v; }
+      b.x += b.vx * h; b.y += b.vy * h;
+      if (b.x < BR) { b.x = BR; b.vx = Math.abs(b.vx) * 0.9; }
+      if (b.x > COLS - BR) { b.x = COLS - BR; b.vx = -Math.abs(b.vx) * 0.9; }
+      if (b.y < TETO + BR) { b.y = TETO + BR; b.vy = Math.abs(b.vy); }
+      if (b.y > ROWS + BR) { b.sai = true; continue; } // saiu por baixo
       for (const e of G.ents) {
         if (e.hp === 0) continue;
         const dx = b.x - e.x, dy = b.y - e.y, r = RAD[e.tipo] + BR, d2 = dx * dx + dy * dy;
         if (d2 >= r * r) continue;
         if (e.tipo === "bola") { e.hp = 0; G.bolas++; ev.push({ tipo: "pegou", x: e.x, y: e.y }); continue; }
         const d = Math.sqrt(d2) || 1e-6, nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny;
-        if (vn < 0) { b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; }
-        b.x = e.x + nx * r; b.y = e.y + ny * r; bateu = true;
-        if (e.tipo !== "pino") {
+        b.x = e.x + nx * r; b.y = e.y + ny * r;
+        if (vn >= 0) continue;
+        const j = (Math.random() - 0.5) * 0.46; // um tiquinho de sorte, para não equilibrar em cima de nada
+        b.vx -= (1 + REST) * vn * nx - ny * j; b.vy -= (1 + REST) * vn * ny + nx * j;
+        if (e.tipo !== "pino" && -vn > 0.92) { // batida de leve (bola rolando) não conta
           e.hp--; e.toque = 1;
           ev.push({ tipo: "acerto", e });
           if (e.hp <= 0) { e.hp = 0; G.estouradas++; ev.push({ tipo: "estourou", x: e.x, y: e.y, chefe: e.tipo === "chefe" }); }
         }
       }
-      if (bateu) endireita(b);
-      if (b.y < 0 && b.vy < 0) b.volta = true;
     }
-    G.voando = G.voando.filter(b => !b.volta);
+    G.voando = G.voando.filter(b => !b.sai);
   }
+  for (const b of G.voando) { // bola presa (parada num canto) some depois de um tempo
+    b.parada = Math.hypot(b.vx, b.vy) < 1.15 ? b.parada + dt : 0;
+    if (b.parada > 1) b.sai = true;
+  }
+  G.voando = G.voando.filter(b => !b.sai);
   G.ents = G.ents.filter(e => e.hp !== 0);
   if (G.t > 30) G.voando = []; // garantia: rodada nunca trava
   if (G.faltam === 0 && G.voando.length === 0) ev.push(...fimDaRodada(G));
@@ -117,4 +122,4 @@ function fimDaRodada(G) {
   return ev;
 }
 
-if (typeof module !== "undefined") module.exports = { COLS, ROWS, BR, RAD, CANHAO, novaFase, atirar, passo, ondasDaFase };
+if (typeof module !== "undefined") module.exports = { COLS, ROWS, BR, V0, GRAV, RAD, CANHAO, novaFase, atirar, passo, ondasDaFase };
