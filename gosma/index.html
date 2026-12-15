@@ -155,7 +155,18 @@ function draw(t) {
     for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + t * 0.8, k = i % 2 ? r * 0.55 : r * 1.25; ctx.lineTo(X(m.x) + Math.cos(a) * k, Y(m.y) + Math.sin(a) * k); }
     ctx.closePath(); ctx.fillStyle = m.toque > 0.3 ? "#fff36b" : "#ff8a1f"; ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
   }
+  if (G.estrela) { // estrela-bomba: rosa, maior, pulsando e com brilho
+    const s = G.estrela, r = RAD.estrela * c * (1 + Math.sin(t * 6) * 0.12);
+    ctx.save(); ctx.shadowColor = "#ff2bd6"; ctx.shadowBlur = c * 0.4; ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, k = i % 2 ? r * 0.5 : r * 1.3; ctx.lineTo(X(s.x) + Math.cos(a) * k, Y(s.y) + Math.sin(a) * k); }
+    ctx.closePath(); ctx.fillStyle = "#ff2bd6"; ctx.fill(); ctx.restore(); ctx.lineWidth = 3; ctx.stroke();
+    ctx.font = `400 ${Math.round(r * 0.75)}px Bungee, Rubik, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff"; ctx.fillText("💥", X(s.x), Y(s.y) + 1);
+  }
   for (const e of G.ents) if (e.tipo === "gosma" || e.tipo === "chefe") gosma(e, t);
+  // explosões
+  for (const k of boom) { ctx.globalAlpha = Math.max(0, 1 - k.t / 0.4); ctx.beginPath(); ctx.arc(X(k.x), Y(k.y), EXPLOSAO * c * Math.min(1, k.t / 0.15), 0, TAU); ctx.fillStyle = "rgba(255,120,0,.35)"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#ffe500"; ctx.stroke(); ctx.strokeStyle = INK; }
+  ctx.globalAlpha = 1;
   // respingos
   for (const p of gotas) { ctx.globalAlpha = Math.max(0, 1 - p.t / 0.6); ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), c * 0.07, 0, TAU); ctx.fillStyle = p.cor; ctx.fill(); }
   ctx.globalAlpha = 1;
@@ -167,7 +178,7 @@ function draw(t) {
     ctx.globalAlpha = 1;
   }
   // bolas
-  for (const b of G.voando) { ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), (b.r || BR) * c, 0, TAU); ctx.fillStyle = b.r ? "#ffe500" : "#fff"; ctx.fill(); ctx.lineWidth = 2; ctx.stroke(); }
+  for (const b of G.voando) { ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), (b.r || BR) * c, 0, TAU); ctx.fillStyle = b.bomba ? "#ff2bd6" : b.r ? "#ffe500" : "#fff"; ctx.fill(); ctx.lineWidth = 2; ctx.stroke(); }
   canhao(t);
   if (dica && G.estado === "mirar") {
     ctx.font = `400 ${Math.round(c * 0.32)}px Bungee, Rubik, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 5;
@@ -207,7 +218,7 @@ function raio(a) {
 }
 
 // ---------- jogo ----------
-let mira = null, dica = !S.jogou, pressa = 1, gotas = [];
+let mira = null, dica = !S.jogou, pressa = 1, gotas = [], boom = [];
 function ui() {
   $("lvl").textContent = "Fase " + G.fase;
   $("prog").style.width = 100 * Math.min(1, G.ondas / G.total) + "%";
@@ -221,6 +232,7 @@ function eventos(ev) {
       const a = Math.random() * TAU, v = 1.5 + Math.random() * 2.5;
       gotas.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, t: 0, cor: e.chefe ? "#b04dff" : CORES[i % CORES.length] });
     }
+    if (e.tipo === "explodiu") { boom.push({ x: e.x, y: e.y, t: 0 }); if (navigator.vibrate) navigator.vibrate(60); }
     if (e.tipo === "mordida" && navigator.vibrate) navigator.vibrate(120);
     if (e.tipo === "venceu") {
       S.fase = G.fase + 1; S.bolas = G.bolas; S.best = Math.max(S.best, S.fase); save();
@@ -259,6 +271,8 @@ function frame(now) {
   for (const e of G.ents.concat(G.molas)) if (e.toque) e.toque = Math.max(0, e.toque - dt * 5);
   for (const p of gotas) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * dt; }
   gotas = gotas.filter(p => p.t < 0.6);
+  for (const k of boom) k.t += dt;
+  boom = boom.filter(k => k.t < 0.4);
   draw(now / 1000); ui();
   requestAnimationFrame(frame);
 }

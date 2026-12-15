@@ -3,8 +3,9 @@
 // Campo: COLS x ROWS casas, linha de defesa em y = 0, canhão acima dela. As gosmas sobem uma casa por rodada.
 const COLS = 7, ROWS = 11, BR = 0.13;
 const V0 = 6.9, GRAV = 7.7, VMAX = 12.3, REST = 0.75, TETO = -1.25; // casas/s, casas/s²
-const RAD = { gosma: 0.42, pino: 0.17, bola: 0.24, chefe: 0.95, mola: 0.26 };
+const RAD = { gosma: 0.42, pino: 0.17, bola: 0.24, chefe: 0.95, mola: 0.26, estrela: 0.3 };
 const GRANDE = 2.2; // bola que volta a passar da linha amarela cresce esse tanto
+const EXPLOSAO = 1.6; // raio da bola-bomba, em casas
 const IMPULSO = 7.5; // velocidade com que a pedra-mola joga a bola
 const CANHAO = { x: COLS / 2, y: -0.7 };
 
@@ -21,7 +22,23 @@ function novaFase(fase, bolas, seed) {
     if (G.molas.every(o => Math.hypot(o.x - m.x, o.y - m.y) >= 2)) G.molas.push(m);
   }
   for (let i = 0; i < 3; i++) { sobe(G, false); onda(G); }
+  estrela(G);
   return G;
+}
+
+// estrela-bomba: uma por rodada, num cruzamento livre; a bola que pegar vira bomba
+function estrela(G) {
+  for (let n = 0; n < 50; n++) {
+    const x = 1 + Math.floor(G.rnd() * (COLS - 1)), y = 2 + Math.floor(G.rnd() * (ROWS - 4));
+    if (G.molas.every(m => m.x !== x || m.y !== y)) { G.estrela = { x, y }; return; }
+  }
+  G.estrela = null;
+}
+
+function dano(G, e, n, ev) {
+  e.hp = Math.max(0, e.hp - n); e.toque = 1;
+  ev.push({ tipo: "acerto", e });
+  if (e.hp === 0) { G.estouradas++; ev.push({ tipo: "estourou", x: e.x, y: e.y, chefe: e.tipo === "chefe" }); }
 }
 
 // força da gosma acompanha as bolas que o jogador tem e a fase
@@ -87,6 +104,8 @@ function passo(G, dt, pressa = 1) {
       if (b.y > 0.5) b.desceu = true;
       if (b.desceu && b.y < 0 && !b.r) { b.r = BR * GRANDE; ev.push({ tipo: "cresceu", x: b.x, y: b.y }); }
       const br = b.r || BR;
+      const s = G.estrela;
+      if (s && (b.x - s.x) ** 2 + (b.y - s.y) ** 2 < (RAD.estrela + br) ** 2) { b.bomba = true; G.estrela = null; ev.push({ tipo: "bomba", x: s.x, y: s.y }); }
       if (b.x < br) { b.x = br; b.vx = Math.abs(b.vx) * 0.9; }
       if (b.x > COLS - br) { b.x = COLS - br; b.vx = -Math.abs(b.vx) * 0.9; }
       if (b.y < TETO + br) { b.y = TETO + br; b.vy = Math.abs(b.vy); }
@@ -110,9 +129,12 @@ function passo(G, dt, pressa = 1) {
         const j = (Math.random() - 0.5) * 0.46; // um tiquinho de sorte, para não equilibrar em cima de nada
         b.vx -= (1 + REST) * vn * nx - ny * j; b.vy -= (1 + REST) * vn * ny + nx * j;
         if (e.tipo !== "pino" && -vn > 0.92) { // batida de leve (bola rolando) não conta
-          e.hp--; e.toque = 1;
-          ev.push({ tipo: "acerto", e });
-          if (e.hp <= 0) { e.hp = 0; G.estouradas++; ev.push({ tipo: "estourou", x: e.x, y: e.y, chefe: e.tipo === "chefe" }); }
+          dano(G, e, 1, ev);
+          if (b.bomba) { // explode: tira metade das bolas de vida de tudo que estiver perto
+            b.bomba = false; ev.push({ tipo: "explodiu", x: b.x, y: b.y });
+            for (const o of G.ents) if (o.hp > 0 && o.tipo !== "pino" && o.tipo !== "bola" &&
+              Math.hypot(o.x - b.x, o.y - b.y) < EXPLOSAO + RAD[o.tipo]) dano(G, o, Math.ceil(G.bolas / 2), ev);
+          }
         }
       }
     }
@@ -140,8 +162,8 @@ function fimDaRodada(G) {
   if (G.vidas <= 0) { G.vidas = 0; G.estado = "perdeu"; return ev.concat({ tipo: "perdeu" }); }
   if (G.ondas < G.total) onda(G);
   if (G.ondas >= G.total && !vivas(G)) { G.estado = "venceu"; return ev.concat({ tipo: "venceu" }); }
-  G.estado = "mirar";
+  G.estado = "mirar"; estrela(G);
   return ev;
 }
 
-if (typeof module !== "undefined") module.exports = { COLS, ROWS, BR, GRANDE, V0, GRAV, RAD, CANHAO, novaFase, atirar, passo, ondasDaFase };
+if (typeof module !== "undefined") module.exports = { COLS, ROWS, BR, GRANDE, EXPLOSAO, V0, GRAV, RAD, CANHAO, novaFase, atirar, passo, ondasDaFase };
