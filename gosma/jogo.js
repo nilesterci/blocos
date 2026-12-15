@@ -3,7 +3,8 @@
 // Campo: COLS x ROWS casas, linha de defesa em y = 0, canhão acima dela. As gosmas sobem uma casa por rodada.
 const COLS = 7, ROWS = 11, BR = 0.13;
 const V0 = 6.9, GRAV = 7.7, VMAX = 12.3, REST = 0.75, TETO = -1.25; // casas/s, casas/s²
-const RAD = { gosma: 0.42, pino: 0.17, bola: 0.24, chefe: 0.95 };
+const RAD = { gosma: 0.42, pino: 0.17, bola: 0.24, chefe: 0.95, mola: 0.26 };
+const IMPULSO = 7.5; // velocidade com que a pedra-mola joga a bola
 const CANHAO = { x: COLS / 2, y: -0.7 };
 
 function rng(seed) { return () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); }
@@ -12,6 +13,12 @@ const ondasDaFase = s => Math.min(20, 9 + s);
 function novaFase(fase, bolas, seed) {
   const G = { fase, bolas, vidas: 3, ondas: 0, total: ondasDaFase(fase), ents: [], voando: [], faltam: 0, tiro: 0, t: 0,
               estado: "mirar", estouradas: 0, rnd: rng(seed != null ? seed : fase * 7919 + 1) };
+  // pedras-mola fixas: ficam nos cruzamentos da grade, nunca em cima do centro de uma gosma
+  G.molas = [];
+  for (let n = 0; G.molas.length < 3 && n < 100; n++) {
+    const m = { x: 1 + Math.floor(G.rnd() * (COLS - 1)), y: 2 + Math.floor(G.rnd() * (ROWS - 3)), toque: 0 };
+    if (G.molas.every(o => Math.hypot(o.x - m.x, o.y - m.y) >= 2)) G.molas.push(m);
+  }
   for (let i = 0; i < 3; i++) { sobe(G, false); onda(G); }
   return G;
 }
@@ -80,6 +87,14 @@ function passo(G, dt, pressa = 1) {
       if (b.x > COLS - BR) { b.x = COLS - BR; b.vx = -Math.abs(b.vx) * 0.9; }
       if (b.y < TETO + BR) { b.y = TETO + BR; b.vy = Math.abs(b.vy); }
       if (b.y > ROWS + BR) { b.sai = true; continue; } // saiu por baixo
+      for (const m of G.molas) { // bateu na pedra-mola: sai voando para um lado qualquer
+        const dx = b.x - m.x, dy = b.y - m.y, r = RAD.mola + BR;
+        if (dx * dx + dy * dy >= r * r) continue;
+        const a = Math.random() * 2 * Math.PI, v = Math.max(IMPULSO, Math.hypot(b.vx, b.vy));
+        b.x = m.x + Math.cos(a) * r; b.y = m.y + Math.sin(a) * r;
+        b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v;
+        m.toque = 1; ev.push({ tipo: "mola", x: m.x, y: m.y });
+      }
       for (const e of G.ents) {
         if (e.hp === 0) continue;
         const dx = b.x - e.x, dy = b.y - e.y, r = RAD[e.tipo] + BR, d2 = dx * dx + dy * dy;
@@ -106,6 +121,9 @@ function passo(G, dt, pressa = 1) {
   G.voando = G.voando.filter(b => !b.sai);
   G.ents = G.ents.filter(e => e.hp !== 0);
   if (G.t > 30) G.voando = []; // garantia: rodada nunca trava
+  if (G.ondas >= G.total && !vivas(G)) { // estourou a última gosma: fase acaba na hora, sem esperar as bolas
+    G.voando = []; G.faltam = 0; G.estado = "venceu"; ev.push({ tipo: "venceu" }); return ev;
+  }
   if (G.faltam === 0 && G.voando.length === 0) ev.push(...fimDaRodada(G));
   return ev;
 }

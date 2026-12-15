@@ -149,6 +149,12 @@ function draw(t) {
       ctx.fillStyle = "#fff"; ctx.fillText("+1", X(e.x), Y(e.y) + 1);
     }
   }
+  for (const m of G.molas) { // pedra-mola: estrela laranja que pisca quando a bola bate
+    const r = RAD.mola * c * (1 + m.toque * 0.35);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + t * 0.8, k = i % 2 ? r * 0.55 : r * 1.25; ctx.lineTo(X(m.x) + Math.cos(a) * k, Y(m.y) + Math.sin(a) * k); }
+    ctx.closePath(); ctx.fillStyle = m.toque > 0.3 ? "#fff36b" : "#ff8a1f"; ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
+  }
   for (const e of G.ents) if (e.tipo === "gosma" || e.tipo === "chefe") gosma(e, t);
   // respingos
   for (const p of gotas) { ctx.globalAlpha = Math.max(0, 1 - p.t / 0.6); ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), c * 0.07, 0, TAU); ctx.fillStyle = p.cor; ctx.fill(); }
@@ -251,7 +257,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   eventos(passo(G, dt, pressa));
-  for (const e of G.ents) if (e.toque) e.toque = Math.max(0, e.toque - dt * 5);
+  for (const e of G.ents.concat(G.molas)) if (e.toque) e.toque = Math.max(0, e.toque - dt * 5);
   for (const p of gotas) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * dt; }
   gotas = gotas.filter(p => p.t < 0.6);
   draw(now / 1000); ui();
