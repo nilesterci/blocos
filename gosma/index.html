@@ -167,8 +167,7 @@ function draw(t) {
     ctx.globalAlpha = 1;
   }
   // bolas
-  const br = BR * c;
-  for (const b of G.voando) { ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), br, 0, TAU); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 2; ctx.stroke(); }
+  for (const b of G.voando) { ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), (b.r || BR) * c, 0, TAU); ctx.fillStyle = b.r ? "#ffe500" : "#fff"; ctx.fill(); ctx.lineWidth = 2; ctx.stroke(); }
   canhao(t);
   if (dica && G.estado === "mirar") {
     ctx.font = `400 ${Math.round(c * 0.32)}px Bungee, Rubik, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 5;

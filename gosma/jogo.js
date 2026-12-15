@@ -4,6 +4,7 @@
 const COLS = 7, ROWS = 11, BR = 0.13;
 const V0 = 6.9, GRAV = 7.7, VMAX = 12.3, REST = 0.75, TETO = -1.25; // casas/s, casas/s²
 const RAD = { gosma: 0.42, pino: 0.17, bola: 0.24, chefe: 0.95, mola: 0.26 };
+const GRANDE = 2.2; // bola que volta a passar da linha amarela cresce esse tanto
 const IMPULSO = 7.5; // velocidade com que a pedra-mola joga a bola
 const CANHAO = { x: COLS / 2, y: -0.7 };
 
@@ -83,12 +84,15 @@ function passo(G, dt, pressa = 1) {
       const v = Math.hypot(b.vx, b.vy);
       if (v > VMAX) { b.vx *= VMAX / v; b.vy *= VMAX / v; }
       b.x += b.vx * h; b.y += b.vy * h;
-      if (b.x < BR) { b.x = BR; b.vx = Math.abs(b.vx) * 0.9; }
-      if (b.x > COLS - BR) { b.x = COLS - BR; b.vx = -Math.abs(b.vx) * 0.9; }
-      if (b.y < TETO + BR) { b.y = TETO + BR; b.vy = Math.abs(b.vy); }
-      if (b.y > ROWS + BR) { b.sai = true; continue; } // saiu por baixo
+      if (b.y > 0.5) b.desceu = true;
+      if (b.desceu && b.y < 0 && !b.r) { b.r = BR * GRANDE; ev.push({ tipo: "cresceu", x: b.x, y: b.y }); }
+      const br = b.r || BR;
+      if (b.x < br) { b.x = br; b.vx = Math.abs(b.vx) * 0.9; }
+      if (b.x > COLS - br) { b.x = COLS - br; b.vx = -Math.abs(b.vx) * 0.9; }
+      if (b.y < TETO + br) { b.y = TETO + br; b.vy = Math.abs(b.vy); }
+      if (b.y > ROWS + br) { b.sai = true; continue; } // saiu por baixo
       for (const m of G.molas) { // bateu na pedra-mola: sai voando para um lado qualquer
-        const dx = b.x - m.x, dy = b.y - m.y, r = RAD.mola + BR;
+        const dx = b.x - m.x, dy = b.y - m.y, r = RAD.mola + br;
         if (dx * dx + dy * dy >= r * r) continue;
         const a = Math.random() * 2 * Math.PI, v = Math.max(IMPULSO, Math.hypot(b.vx, b.vy));
         b.x = m.x + Math.cos(a) * r; b.y = m.y + Math.sin(a) * r;
@@ -97,7 +101,7 @@ function passo(G, dt, pressa = 1) {
       }
       for (const e of G.ents) {
         if (e.hp === 0) continue;
-        const dx = b.x - e.x, dy = b.y - e.y, r = RAD[e.tipo] + BR, d2 = dx * dx + dy * dy;
+        const dx = b.x - e.x, dy = b.y - e.y, r = RAD[e.tipo] + br, d2 = dx * dx + dy * dy;
         if (d2 >= r * r) continue;
         if (e.tipo === "bola") { e.hp = 0; G.bolas++; ev.push({ tipo: "pegou", x: e.x, y: e.y }); continue; }
         const d = Math.sqrt(d2) || 1e-6, nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny;
@@ -140,4 +144,4 @@ function fimDaRodada(G) {
   return ev;
 }
 
-if (typeof module !== "undefined") module.exports = { COLS, ROWS, BR, V0, GRAV, RAD, CANHAO, novaFase, atirar, passo, ondasDaFase };
+if (typeof module !== "undefined") module.exports = { COLS, ROWS, BR, GRANDE, V0, GRAV, RAD, CANHAO, novaFase, atirar, passo, ondasDaFase };
