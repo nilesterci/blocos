@@ -4,7 +4,7 @@
 const COLS = 7, ROWS = 11, BR = 0.13;
 const V0 = 6.9, GRAV = 7.7, VMAX = 12.3, REST = 0.75, TETO = -1.25; // casas/s, casas/s²
 const RAD = { gosma: 0.42, pino: 0.17, bola: 0.24, chefe: 0.95, mola: 0.26, estrela: 0.3 };
-const GRANDE = 2.2; // bola que volta a passar da linha amarela cresce esse tanto
+const GRANDE = 2.2; // bola que volta a passar da linha amarela cresce esse tanto (só uma por vez)
 const EXPLOSAO = 1.6; // raio da bola-bomba, em casas
 const IMPULSO = 7.5; // velocidade com que a pedra-mola joga a bola
 const CANHAO = { x: COLS / 2, y: -0.7 };
@@ -102,7 +102,7 @@ function passo(G, dt, pressa = 1) {
       if (v > VMAX) { b.vx *= VMAX / v; b.vy *= VMAX / v; }
       b.x += b.vx * h; b.y += b.vy * h;
       if (b.y > 0.5) b.desceu = true;
-      if (b.desceu && b.y < 0 && !b.r) { b.r = BR * GRANDE; ev.push({ tipo: "cresceu", x: b.x, y: b.y }); }
+      if (b.desceu && b.y < 0 && !b.r && !G.voando.some(o => o.r)) { b.r = BR * GRANDE; ev.push({ tipo: "cresceu", x: b.x, y: b.y }); }
       const br = b.r || BR;
       const s = G.estrela;
       if (s && (b.x - s.x) ** 2 + (b.y - s.y) ** 2 < (RAD.estrela + br) ** 2) { b.bomba = true; G.estrela = null; ev.push({ tipo: "bomba", x: s.x, y: s.y }); }
