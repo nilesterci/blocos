@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#006b3c">
+<title>Vira-Vira!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; --p: min(12.6vw, (100vh - 150px) / 10.7, 66px); }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #006b3c; font-family: Rubik, system-ui, sans-serif; color: #fff; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; padding: calc(env(safe-area-inset-top) + 10px) 8px calc(env(safe-area-inset-bottom) + 10px); }
+  button { font-family: Bungee, Rubik, sans-serif; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
+  button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+  .top { width: 100%; max-width: 560px; display: flex; gap: 10px; padding: 0 4px; }
+  .sm { width: 46px; height: 46px; background: var(--cyan); font-size: 20px; flex: none; padding: 0; }
+  #titulo { flex: 1; font-size: 18px; background: var(--yellow); padding: 4px 8px; }
+  .lado { display: grid; grid-template-columns: repeat(7, var(--p)); gap: 3px; padding: 5px; border-radius: 12px; border: 3px solid transparent; }
+  .lado.vez { border-color: var(--yellow); background: rgba(0,0,0,.22); }
+  .col { display: grid; gap: 3px; justify-items: center; border-radius: 8px; }
+  .col > i { font: normal calc(var(--p) * .42)/1.15 system-ui, sans-serif; }
+  .p { width: var(--p); height: calc(var(--p) * 1.02); border-radius: 7px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: calc(var(--p) * .62); line-height: 1;
+       background: #ff8fb8; box-shadow: inset 0 -5px 0 #d9608f, inset 0 3px 0 #ffc0d8; }
+  .p.f { background: #fffdf4; box-shadow: inset 0 -5px 0 #d3cbb4; }
+  .p.v { background: rgba(0,0,0,.3); box-shadow: none; border-style: dashed; }
+  .col.erro { background: var(--yellow); }
+  #meio { width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: calc(var(--p) * 1.5); }
+  #mao { touch-action: none; z-index: 5; flex: none; }
+  #mao .p { width: calc(var(--p) * 1.35); height: calc(var(--p) * 1.4); font-size: calc(var(--p) * .88); border-width: 3px; border-radius: 10px; }
+  #fala { font: 400 17px/1.15 Bungee, Rubik, sans-serif; min-width: 170px; max-width: 250px; } #fala small { display: block; font: 800 14px/1.25 Rubik, system-ui, sans-serif; margin-top: 3px; }
+  .over { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.72); padding: 16px; }
+  .over.show { display: flex; }
+  .card { width: min(100%, 360px); text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 20px; box-shadow: 7px 7px 0 var(--ink); rotate: -1deg; }
+  .card h1 { margin: 0 0 6px; font: 400 32px/1.1 Bungee, Rubik, sans-serif; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card p { margin: 0 0 14px; font-size: 17px; font-weight: 800; line-height: 1.3; }
+  .card button { width: 100%; margin-top: 10px; font-size: 19px; padding: 12px; }
+  #so { background: var(--lime); } #dois { background: var(--cyan); } #de-novo { background: var(--yellow); }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <button id="titulo" aria-label="Escolher modo">Vira-Vira!</button>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div class="lado" id="l1"></div>
+<div id="meio"><div id="mao"></div><div id="fala" aria-live="polite"></div></div>
+<div class="lado" id="l0"></div>
+<div class="over" id="menu"><div class="card"><h1>Vira-Vira!</h1><p>Coloque cada peça na coluna da figurinha dela e vire a que estava lá. Saiu figurinha do outro lado, a vez é dele. Ganha quem completar o seu lado primeiro!</p><button id="so">Contra o computador</button><button id="dois">2 jogadores</button></div></div>
+<div class="over" id="fim"><div class="card"><h1 id="fimT"></h1><p id="fimP"></p><button id="de-novo">Jogar de novo</button></div></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const FIG = ["🐶", "🐱", "🐸", "🦁", "🐼", "🐷", "🐵", "🍓", "🍌", "🍇", "🍉", "🍍", "🍒", "🥕"];
+let S = { vitorias: 0 };
+try { const x = JSON.parse(localStorage.viravira); if (x && x.vitorias >= 0) S = x; } catch (_) {}
+let J = null, dupla = false, placar = [0, 0], comeca = 0, ocupado = false, aviso = "", partida = 0;
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const nome = l => dupla ? "Jogador " + (l + 1) : l ? "Computador" : "Você";
+
+const peca = (f, aberta) => f === null ? '<div class="p v"></div>' : `<div class="p${aberta ? " f" : ""}">${aberta ? (f === ESTRELA ? "⭐" : FIG[f]) : ""}</div>`;
+function desenha() {
+  for (const l of [0, 1]) {
+    $("l" + l).innerHTML = Array.from({ length: COL }, (_, c) => {
+      const f = l * COL + c, vs = Array.from({ length: LIN }, (_, i) => f * LIN + i);
+      return `<div class="col" data-c="${f}"><i>${FIG[f]}</i>${vs.map(v => peca(J.vaga[v], J.aberta[v]).replace("<div", `<div data-v="${v}"`)).join("")}</div>`;
+    }).join("");
+    $("l" + l).classList.toggle("vez", J.ganhou < 0 && J.vez === l);
+  }
+  $("mao").innerHTML = J.mao === null ? "" : peca(J.mao, true);
+  $("titulo").textContent = `Placar ${placar[0]} x ${placar[1]} ▾`;
+  const meu = dupla || J.vez === 0, b = document.createElement("div"), s = document.createElement("small");
+  b.textContent = aviso || (meu && !dupla ? "Sua vez!" : "Vez: " + nome(J.vez));
+  s.textContent = !meu ? "Espere um pouquinho" : J.mao === null ? "Vire uma peça sua" : "Coloque na coluna " + FIG[J.mao];
+  $("fala").replaceChildren(b, s);
+}
+const meio = el => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+// faz o elemento chegar onde está vindo de outro ponto da tela
+function voa(el, de, ms, vira) {
+  if (!el) return Promise.resolve();
+  const [x, y] = meio(el), t = `translate(${de[0] - x}px, ${de[1] - y}px)`;
+  return el.animate([{ transform: t + (vira ? " scaleX(0)" : "") }, { transform: "none" }], { duration: ms, easing: "ease-out" }).finished.catch(() => {});
+}
+async function joga(v) {
+  const p = partida, tinha = J.mao !== null, de = tinha ? meio($("mao").firstChild) : null, da = meio(document.querySelector(`[data-v="${v}"]`)), antes = J.vez;
+  const saiu = J.joga(v); if (saiu === undefined) return;
+  ocupado = true; aviso = "";
+  if (J.ganhou < 0) aviso = saiu === ESTRELA ? "⭐ Mais uma!" : J.vez !== antes ? "Trocou a vez!" : "";
+  desenha();
+  beep(saiu === ESTRELA ? 880 : J.vez !== antes ? 260 : 520, .08); if (dupla || antes === 0) vibra(10);
+  const anda = [];
+  if (tinha) anda.push(voa(document.querySelector(`[data-v="${v}"]`), de, 200));
+  if (J.mao !== null && J.ganhou < 0) anda.push(voa($("mao").firstChild, da, 300, true));
+  await Promise.all(anda);
+  if (p !== partida) return;
+  if (J.ganhou >= 0) return fim();
+  ocupado = false;
+  if (!dupla && J.vez === 1) maquina();
+}
+async function maquina() {
+  const p = partida; ocupado = true; await espera(650);
+  if (p !== partida) return;
+  const ok = J.podem(); joga(ok[Math.random() * ok.length | 0]);
+}
+function tenta(el) { // el = o que está debaixo do dedo
+  if (!J || ocupado || J.ganhou >= 0 || (!dupla && J.vez === 1)) return;
+  const col = el && el.closest(".col"); if (!col) return;
+  const ok = J.podem(), v = el.dataset.v === undefined ? -1 : +el.dataset.v;
+  if (ok.includes(v)) return joga(v);
+  const mesma = ok.find(k => colunaDaVaga(k) === +col.dataset.c);
+  if (mesma !== undefined) return joga(mesma);
+  beep(170, .1); // coluna errada: mostra qual é a certa
+  const certa = J.mao !== null && document.querySelector(`.col[data-c="${J.mao}"]`);
+  if (certa) { certa.classList.add("erro"); setTimeout(() => certa.classList.remove("erro"), 700); }
+}
+function fim() {
+  const g = J.ganhou; placar[g]++; ocupado = true; const p = partida;
+  if (!dupla && g === 0) { S.vitorias++; localStorage.viravira = JSON.stringify(S); }
+  desenha(); $("fala").textContent = "";
+  if (dupla || g === 0) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .18), i * 130)); else beep(220, .3);
+  $("fimT").textContent = dupla ? nome(g) + " ganhou!" : g ? "O computador ganhou" : "Você ganhou!";
+  const k = J.falta(1 - g); $("fimP").textContent = `${k === 1 ? "Faltava só 1 peça" : `Faltavam ${k} peças`} para ${dupla ? "o " + nome(1 - g) : g ? "você" : "ele"}. Placar: ${placar[0]} x ${placar[1]}`;
+  setTimeout(() => { if (p === partida) $("fim").classList.add("show"); }, 900);
+}
+function nova() {
+  partida++; J = new Jogo(comeca); comeca = 1 - comeca; ocupado = false; aviso = "";
+  $("menu").classList.remove("show"); $("fim").classList.remove("show"); desenha();
+  if (!dupla && J.vez === 1) maquina();
+}
+$("so").onclick = () => { unlockAudio(); dupla = false; placar = [0, 0]; comeca = 0; nova(); };
+$("dois").onclick = () => { unlockAudio(); dupla = true; placar = [0, 0]; comeca = 0; nova(); };
+$("de-novo").onclick = nova;
+$("titulo").onclick = () => $("menu").classList.add("show");
+$("menu").onclick = e => { if (e.target === $("menu") && J) $("menu").classList.remove("show"); };
+$("home").onclick = () => { location.href = "../"; };
+
+// ---------- dedo: tocar na coluna, ou arrastar a peça da mão até ela ----------
+let leva = null;
+document.addEventListener("pointerdown", e => {
+  unlockAudio(); if (leva || e.target.closest("button, .over")) return;
+  if (e.target.closest("#mao")) { if (!ocupado && (dupla || J.vez === 0)) leva = { id: e.pointerId, x: e.clientX, y: e.clientY }; }
+  else tenta(e.target);
+});
+document.addEventListener("pointermove", e => { if (leva && e.pointerId === leva.id) $("mao").style.translate = `${e.clientX - leva.x}px ${e.clientY - leva.y}px`; });
+function solta(e) {
+  if (!leva || e.pointerId !== leva.id) return;
+  const andou = Math.hypot(e.clientX - leva.x, e.clientY - leva.y) > 12; leva = null;
+  $("mao").style.pointerEvents = "none"; const el = document.elementFromPoint(e.clientX, e.clientY); $("mao").style.pointerEvents = ""; $("mao").style.translate = "";
+  if (andou && e.type === "pointerup") tenta(el);
+}
+document.addEventListener("pointerup", solta); document.addEventListener("pointercancel", solta);
+
+// ---------- som e vibração: as mesmas chaves dos outros jogos ----------
+let audio, soundOn = localStorage.sound !== "off"; const vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function beep(f, d) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .08);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .1);
+}
+const vibra = ms => { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); };
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+
+drawSound(); $("menu").classList.add("show");
+</script>
+</body>
+</html>

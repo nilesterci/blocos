@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5a1fd1">
+<title>Jogo da Velha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; --c: min(29vw, (100vh - 320px) / 3, 170px); }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #5a1fd1; font-family: Rubik, system-ui, sans-serif; color: #fff; }
+  body { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px); }
+  button { font-family: Bungee, Rubik, sans-serif; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
+  button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+  .top { width: 100%; max-width: 560px; display: flex; gap: 10px; }
+  .sm { width: 46px; height: 46px; background: var(--cyan); font-size: 20px; flex: none; padding: 0; }
+  #titulo { flex: 1; font-size: 18px; background: var(--yellow); padding: 4px 8px; }
+  #placar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 440px); }
+  #placar div { background: var(--ink); border: 4px solid var(--ink); border-radius: 14px; padding: 6px 4px; text-align: center; font-size: 14px; font-weight: 800; }
+  #placar b { display: block; font: 400 26px/1.1 Bungee, Rubik, sans-serif; color: var(--yellow); }
+  #placar .vez { border-color: var(--yellow); }
+  #fala { margin: auto 0 0; min-height: 30px; font: 400 23px/1.2 Bungee, Rubik, sans-serif; text-align: center; text-shadow: 2px 2px 0 var(--ink); }
+  #tab { position: relative; display: grid; grid-template-columns: repeat(3, var(--c)); gap: 8px; background: var(--ink); border: 8px solid var(--ink); border-radius: 22px; box-shadow: 6px 7px 0 rgba(22,10,46,.45); }
+  #tab button { width: var(--c); height: var(--c); padding: 12%; background: #fff7e6; border: 0; border-radius: 14px; box-shadow: inset 0 -6px 0 #dccfb0; translate: none; }
+  #tab button.linha { background: var(--yellow); box-shadow: inset 0 -6px 0 #d1b800; }
+  #tab svg { width: 100%; height: 100%; display: block; }
+  #tab .nova svg { animation: entra .18s ease-out; } @keyframes entra { from { transform: scale(.4); } }
+  #de-novo { margin: 0 0 auto; font-size: 21px; padding: 12px 26px; background: var(--lime); } #de-novo.some { visibility: hidden; }
+  .over { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.72); padding: 16px; }
+  .over.show { display: flex; }
+  .card { width: min(100%, 360px); text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 20px; box-shadow: 7px 7px 0 var(--ink); rotate: -1deg; }
+  .card h1 { margin: 0 0 6px; font: 400 32px/1.1 Bungee, Rubik, sans-serif; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card p { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+  .card button { width: 100%; margin-top: 10px; font-size: 20px; padding: 12px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <button id="titulo" aria-label="Escolher modo">Jogo da Velha</button>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="placar"></div>
+<div id="fala" aria-live="polite"></div>
+<div id="tab"></div>
+<button id="de-novo" class="some">Jogar de novo</button>
+<div class="over" id="menu"><div class="card"><h1>Jogo da Velha</h1><p>Contra o computador:</p>
+  <button data-m="0" style="background:var(--lime)">Fácil</button><button data-m="1" style="background:var(--cyan)">Médio</button><button data-m="2" style="background:var(--yellow)">Difícil</button>
+  <button data-m="3" style="background:#fff">2 jogadores</button></div></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const DES = { X: '<svg viewBox="0 0 100 100"><path d="M20 20 80 80M80 20 20 80" stroke="#160a2e" stroke-width="32" stroke-linecap="round"/><path d="M20 20 80 80M80 20 20 80" stroke="#ff1f6b" stroke-width="20" stroke-linecap="round"/></svg>',
+              O: '<svg viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="33" stroke="#160a2e" stroke-width="32"/><circle cx="50" cy="50" r="33" stroke="#00b4ff" stroke-width="20"/></svg>' };
+const MODOS = ["Fácil", "Médio", "Difícil", "2 jogadores"];
+let S = { vitorias: 0 };
+try { const x = JSON.parse(localStorage.velha); if (x && x.vitorias >= 0) S = x; } catch (_) {}
+let t = Array(9).fill(""), modo = -1, vez = "X", comeca = "X", placar = { X: 0, O: 0, velha: 0 }, partida = 0, ultima = -1;
+const acabou = () => !!linhaDe(t) || !livres(t).length, nome = s => modo === 3 ? (s === "X" ? "Jogador 1" : "Jogador 2") : s === "X" ? "Você" : "Computador";
+
+function desenha() {
+  const l = linhaDe(t), fim = acabou();
+  $("titulo").textContent = MODOS[modo] + " ▾";
+  $("placar").innerHTML = [["X", nome("X")], ["velha", "Velha"], ["O", nome("O")]].map(([k, n]) => `<div class="${!fim && k === vez ? "vez" : ""}">${n}<b>${placar[k]}</b></div>`).join("");
+  $("tab").innerHTML = t.map((c, i) => `<button data-i="${i}" class="${l && l.includes(i) ? "linha" : ""}${i === ultima ? " nova" : ""}" aria-label="casa ${i + 1}${c ? ", " + c : ", vazia"}">${DES[c] || ""}</button>`).join("");
+  $("fala").textContent = l ? (modo === 3 || t[l[0]] === "O" ? nome(t[l[0]]) + " ganhou!" : "Você ganhou!") : fim ? "Deu velha!" : modo === 3 ? "Vez do " + nome(vez) : vez === "X" ? "Sua vez!" : "Pensando...";
+  $("de-novo").classList.toggle("some", !fim);
+}
+function poe(i) {
+  t = com(t, i, vez); ultima = i; beep(vez === "X" ? 520 : 390, .07); if (modo === 3 || vez === "X") vibra(10);
+  const l = linhaDe(t);
+  if (l) {
+    placar[vez]++; const eu = modo === 3 || vez === "X";
+    if (modo < 3 && vez === "X") { S.vitorias++; localStorage.velha = JSON.stringify(S); }
+    if (eu) [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => beep(f, .18), 150 + k * 130)); else setTimeout(() => beep(220, .3), 200);
+  } else if (!livres(t).length) placar.velha++;
+  else vez = outro(vez);
+  desenha(); maquina();
+}
+function maquina() {
+  if (modo === 3 || vez !== "O" || acabou()) return;
+  const p = partida; setTimeout(() => { if (p === partida) poe(escolhe(t, "O", modo)); }, 600);
+}
+function nova() { partida++; t = Array(9).fill(""); ultima = -1; vez = comeca; comeca = outro(comeca); desenha(); maquina(); }
+$("tab").onclick = e => {
+  unlockAudio(); const b = e.target.closest("button"); if (!b || acabou() || t[+b.dataset.i] || (modo < 3 && vez === "O")) return;
+  poe(+b.dataset.i);
+};
+$("de-novo").onclick = nova;
+$("menu").onclick = e => {
+  const b = e.target.closest("button");
+  if (b) { unlockAudio(); modo = +b.dataset.m; placar = { X: 0, O: 0, velha: 0 }; comeca = "X"; nova(); }
+  if (b || (e.target === $("menu") && modo >= 0)) $("menu").classList.remove("show");
+};
+$("titulo").onclick = () => $("menu").classList.add("show");
+$("home").onclick = () => { location.href = "../"; };
+
+// ---------- som e vibração: as mesmas chaves dos outros jogos ----------
+let audio, soundOn = localStorage.sound !== "off"; const vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function beep(f, d) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .08);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .1);
+}
+const vibra = ms => { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); };
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+
+drawSound(); $("menu").classList.add("show");
+</script>
+</body>
+</html>

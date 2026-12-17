@@ -45,6 +45,8 @@
   #h { background: #1c2fb0; }
   #n { background: #a8200d; }
   #j { background: #0a5fa8; }
+  #v { background: #006b3c; }
+  #w { background: #5a1fa8; }
 </style>
 </head>
 <body>
@@ -173,6 +175,14 @@
   <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4" stroke-linejoin="round"><path transform="translate(4 6) scale(.66 .8)" d="M15 14 H29 V22 C29 30 40 33 40 46 C40 56 35 58 35 66 C35 76 40 78 40 90 V98 Q40 106 32 106 H12 Q4 106 4 98 V90 C4 78 9 76 9 66 C9 58 4 56 4 46 C4 33 15 30 15 22 Z" fill="#ff2d2d"/><rect x="13" y="8" width="11" height="9" rx="3" fill="#160a2e"/><path transform="translate(35 6) scale(.66 .8)" d="M15 14 H29 V22 C29 30 40 33 40 46 C40 56 35 58 35 66 C35 76 40 78 40 90 V98 Q40 106 32 106 H12 Q4 106 4 98 V90 C4 78 9 76 9 66 C9 58 4 56 4 46 C4 33 15 30 15 22 Z" fill="#ffe500"/><rect x="44" y="8" width="11" height="9" rx="3" fill="#160a2e"/><path transform="translate(66 6) scale(.66 .8)" d="M15 14 H29 V22 C29 30 40 33 40 46 C40 56 35 58 35 66 C35 76 40 78 40 90 V98 Q40 106 32 106 H12 Q4 106 4 98 V90 C4 78 9 76 9 66 C9 58 4 56 4 46 C4 33 15 30 15 22 Z" fill="#1fc93f"/><rect x="75" y="8" width="11" height="9" rx="3" fill="#160a2e"/></g></svg>
   <div><b>Garrafinhas!</b><span id="jLvl"></span></div>
 </a>
+<a id="v" href="viravira/">
+  <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4"><rect x="6" y="8" width="26" height="38" rx="6" fill="#ff8fb8"/><rect x="37" y="8" width="26" height="38" rx="6" fill="#fffdf4"/><rect x="68" y="8" width="26" height="38" rx="6" fill="#ff8fb8"/><rect x="6" y="54" width="26" height="38" rx="6" fill="#fffdf4"/><rect x="37" y="54" width="26" height="38" rx="6" fill="#fffdf4"/><rect x="68" y="54" width="26" height="38" rx="6" fill="#ff8fb8"/></g><g text-anchor="middle" font-size="18"><text x="50" y="34">🍓</text><text x="19" y="80">🐶</text><text x="50" y="80">🍓</text></g></svg>
+  <div><b>Vira-Vira!</b><span id="vLvl"></span></div>
+</a>
+<a id="w" href="velha/">
+  <svg class="pic" viewBox="0 0 100 100" fill="none" stroke-linecap="round"><path d="M36 8V92M64 8V92M8 36H92M8 64H92" stroke="#fff" stroke-width="6"/><path d="M13 13 27 27M27 13 13 27M43 43 57 57M57 43 43 57M73 73 87 87M87 73 73 87" stroke="#ff1f6b" stroke-width="8"/><circle cx="79" cy="20" r="8" stroke="#00d9ff" stroke-width="7"/><circle cx="20" cy="79" r="8" stroke="#00d9ff" stroke-width="7"/></svg>
+  <div><b>Jogo da Velha</b><span id="wLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -221,6 +231,10 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("nLvl").textContent = x && x.nivel >= 0 ? "⭐ " + ["Fácil", "Médio", "Difícil", "Mestre"][x.nivel] + ", fase " + x.fases[x.nivel] : "Encha o tabuleiro com as peças"; }
 { let x = null; try { x = JSON.parse(localStorage.garrafas); } catch (_) {}
   document.getElementById("jLvl").textContent = x && x.fase > 1 ? "⭐ Fase " + x.fase : "Descubra a ordem escondida"; }
+{ let x = null; try { x = JSON.parse(localStorage.viravira); } catch (_) {}
+  document.getElementById("vLvl").textContent = x && x.vitorias ? "🏆 " + x.vitorias + (x.vitorias > 1 ? " vitórias" : " vitória") : "Complete suas colunas primeiro"; }
+{ let x = null; try { x = JSON.parse(localStorage.velha); } catch (_) {}
+  document.getElementById("wLvl").textContent = x && x.vitorias ? "🏆 " + x.vitorias + (x.vitorias > 1 ? " vitórias" : " vitória") : "Faça três em linha"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
