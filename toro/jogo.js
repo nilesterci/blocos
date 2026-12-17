@@ -27,7 +27,7 @@ function montar(fase) {
       const x = (n === 4 ? 14 : 26) + 24 * k;
       const d = (x - 50) / 36; // -1 a 1
       const dy = forma === 1 ? 7 * d * d - 3 : forma === 2 ? 3 - 7 * d * d : forma === 3 ? 4 * d : 0;
-      lista.push({ x0: x + (rnd() - 0.5) * 4, y: 30 + l * 16 + dy + (rnd() - 0.5) * 3, amp: l === balanca ? 4 : 0, x: 0, bate: 0 });
+      lista.push({ x0: x + (rnd() - 0.5) * 4, y: 30 + l * 16 + dy + (rnd() - 0.5) * 2, amp: l === balanca ? 3 : 0, x: 0, bate: 0 });
       lista[lista.length - 1].x = lista[lista.length - 1].x0;
     }
   });
