@@ -44,6 +44,7 @@
   #u { background: #5a1fd1; }
   #h { background: #1c2fb0; }
   #n { background: #a8200d; }
+  #j { background: #0a5fa8; }
 </style>
 </head>
 <body>
@@ -168,6 +169,10 @@
   <svg class="pic" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="10" fill="#160a2e"/><g stroke="#160a2e" stroke-width="3"><rect x="10" y="10" width="10" height="30" rx="3" fill="#7c8499"/><rect x="20" y="10" width="30" height="30" rx="3" fill="#2f5bff"/><rect x="50" y="10" width="30" height="20" rx="3" fill="#ff2d2d"/><rect x="80" y="10" width="10" height="40" rx="3" fill="#ffe500"/><rect x="50" y="30" width="10" height="10" rx="3" fill="#7c8499"/><rect x="60" y="30" width="20" height="20" rx="3" fill="#2f5bff"/><rect x="10" y="40" width="20" height="50" rx="3" fill="#fff"/><rect x="30" y="40" width="20" height="10" rx="3" fill="#7c8499"/><rect x="50" y="40" width="10" height="50" rx="3" fill="#ffe500"/><rect x="30" y="50" width="20" height="40" rx="3" fill="#ff2d2d"/><rect x="60" y="50" width="30" height="40" rx="3" fill="#fff"/></g></svg>
   <div><b>Encaixa!</b><span id="nLvl"></span></div>
 </a>
+<a id="j" href="garrafas/">
+  <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4" stroke-linejoin="round"><path transform="translate(4 6) scale(.66 .8)" d="M15 14 H29 V22 C29 30 40 33 40 46 C40 56 35 58 35 66 C35 76 40 78 40 90 V98 Q40 106 32 106 H12 Q4 106 4 98 V90 C4 78 9 76 9 66 C9 58 4 56 4 46 C4 33 15 30 15 22 Z" fill="#ff2d2d"/><rect x="13" y="8" width="11" height="9" rx="3" fill="#160a2e"/><path transform="translate(35 6) scale(.66 .8)" d="M15 14 H29 V22 C29 30 40 33 40 46 C40 56 35 58 35 66 C35 76 40 78 40 90 V98 Q40 106 32 106 H12 Q4 106 4 98 V90 C4 78 9 76 9 66 C9 58 4 56 4 46 C4 33 15 30 15 22 Z" fill="#ffe500"/><rect x="44" y="8" width="11" height="9" rx="3" fill="#160a2e"/><path transform="translate(66 6) scale(.66 .8)" d="M15 14 H29 V22 C29 30 40 33 40 46 C40 56 35 58 35 66 C35 76 40 78 40 90 V98 Q40 106 32 106 H12 Q4 106 4 98 V90 C4 78 9 76 9 66 C9 58 4 56 4 46 C4 33 15 30 15 22 Z" fill="#1fc93f"/><rect x="75" y="8" width="11" height="9" rx="3" fill="#160a2e"/></g></svg>
+  <div><b>Garrafinhas!</b><span id="jLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -214,6 +219,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("hLvl").textContent = x && x.fase > 1 ? "⭐ Fase " + x.fase : "Fure e solte a bolinhada"; }
 { let x = null; try { x = JSON.parse(localStorage.encaixa); } catch (_) {}
   document.getElementById("nLvl").textContent = x && x.nivel >= 0 ? "⭐ " + ["Fácil", "Médio", "Difícil", "Mestre"][x.nivel] + ", fase " + x.fases[x.nivel] : "Encha o tabuleiro com as peças"; }
+{ let x = null; try { x = JSON.parse(localStorage.garrafas); } catch (_) {}
+  document.getElementById("jLvl").textContent = x && x.fase > 1 ? "⭐ Fase " + x.fase : "Descubra a ordem escondida"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });

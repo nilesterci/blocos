@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a7fd6">
+<title>Garrafinhas!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; --n: 5; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #0a7fd6; font-family: Rubik, system-ui, sans-serif; color: #fff; }
+  body { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px); }
+  button { font-family: Bungee, Rubik, sans-serif; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
+  button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+  .top { width: 100%; max-width: 560px; display: flex; gap: 10px; }
+  .sm { width: 46px; height: 46px; background: var(--cyan); font-size: 20px; flex: none; padding: 0; }
+  #titulo { flex: 1; font-size: 19px; background: var(--yellow); padding: 4px 8px; }
+  #fala { min-height: 62px; width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+          background: var(--ink); border-radius: 16px; padding: 6px 12px; font-size: 16px; font-weight: 800; }
+  #fala b { font: 400 25px/1.1 Bungee, Rubik, sans-serif; color: var(--yellow); }
+  #fala.j0 { background: #b8003f; } #fala.j1 { background: #2f6b00; }
+  .fila { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; width: min(100%, calc(var(--n) * 78px)); }
+  #caixa { background: #33215e; border: 5px solid var(--ink); border-radius: 14px; padding: 4px; gap: 4px; }
+  #caixa > div { height: 12vh; max-height: 108px; display: flex; align-items: center; justify-content: center; background: var(--ink); border-radius: 8px; font: 400 30px Bungee, sans-serif; color: #8d76d6; }
+  #mesa { border-bottom: 10px solid var(--ink); border-radius: 0 0 10px 10px; touch-action: none; }
+  #mesa > div { height: 18vh; max-height: 160px; display: flex; align-items: flex-end; justify-content: center; position: relative; transition: translate .16s; }
+  #mesa > .sel { translate: 0 -14px; } #mesa > .sel svg { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 8px 0 rgba(22,10,46,.45)); }
+  #mesa > .leva { z-index: 5; transition: none; }
+  svg { height: 100%; max-width: 100%; display: block; pointer-events: none; }
+  #conferir { background: var(--lime); font-size: 22px; padding: 12px 30px; }
+  #hist { flex: 1; min-height: 0; width: 100%; max-width: 440px; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 6px; }
+  #hist div { display: flex; align-items: center; gap: 3px; background: rgba(22,10,46,.4); border-radius: 10px; padding: 4px 12px; height: 42px; flex: none; }
+  #hist svg { height: 34px; } #hist span { margin-left: auto; font-size: 17px; font-weight: 900; }
+  .over { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.72); padding: 16px; }
+  .over.show { display: flex; }
+  .card { width: min(100%, 360px); text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 20px; box-shadow: 7px 7px 0 var(--ink); rotate: -1deg; }
+  .card h1 { margin: 0 0 6px; font: 400 29px/1.1 Bungee, Rubik, sans-serif; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card p { margin: 0 0 14px; font-size: 18px; font-weight: 800; line-height: 1.3; }
+  .card button { width: 100%; margin-top: 10px; font-size: 20px; padding: 12px; }
+  #so { background: var(--lime); } #dois { background: var(--cyan); } #de-novo { background: var(--yellow); }
+  #fim { align-items: flex-end; background: none; pointer-events: none; } #fim .card { pointer-events: auto; }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <button id="titulo" aria-label="Escolher modo">Garrafinhas!</button>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="fala" aria-live="polite"></div>
+<div class="fila" id="caixa"></div>
+<div class="fila" id="mesa"></div>
+<button id="conferir">Conferir</button>
+<div id="hist"></div>
+<div class="over" id="menu"><div class="card"><h1>Garrafinhas!</h1><p>Descubra a ordem escondida na caixa. O jogo só conta quantas estão no lugar certo.</p><button id="so"></button><button id="dois">2 jogadores</button></div></div>
+<div class="over" id="fim"><div class="card"><h1 id="fimT"></h1><p id="fimP"></p><button id="de-novo"></button></div></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const CORES = ["#ff2d2d", "#2f5bff", "#ffe500", "#1fc93f", "#9a3dff", "#ff8a00", "#ff8fd0", "#ffffff"], NOMES = ["vermelha", "azul", "amarela", "verde", "roxa", "laranja", "rosa", "branca"];
+const garrafa = c => `<svg viewBox="0 0 44 110" role="img" aria-label="garrafa ${NOMES[c]}"><path d="M15 14 H29 V22 C29 30 40 33 40 46 C40 56 35 58 35 66 C35 76 40 78 40 90 V98 Q40 106 32 106 H12 Q4 106 4 98 V90 C4 78 9 76 9 66 C9 58 4 56 4 46 C4 33 15 30 15 22 Z" fill="${CORES[c]}" stroke="#160a2e" stroke-width="4" stroke-linejoin="round"/><path d="M12 42 V50" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/><circle cx="22" cy="88" r="7" fill="#fff" fill-opacity=".55"/><rect x="13" y="3" width="18" height="12" rx="4" fill="#160a2e"/></svg>`;
+const plural = k => k === 0 ? "Nenhuma certa" : k === 1 ? "1 certa" : k + " certas";
+
+let S = { fase: 1 };
+try { const x = JSON.parse(localStorage.garrafas); if (x && x.fase > 0) S = x; } catch (_) {}
+let dupla = false, placar = [0, 0], comeca = 0, vez = 0; // vez e comeca só valem em dupla
+let segredo = [], mesa = [], resta = 0, acabou = true, sel = -1, ultima = null;
+
+function nova() {
+  const n = dupla ? 5 : garrafasDaFase(S.fase);
+  ({ segredo, mesa } = cria(n));
+  resta = tentativas(S.fase); acabou = false; sel = -1; ultima = null;
+  document.documentElement.style.setProperty("--n", n);
+  $("hist").replaceChildren(); $("fim").classList.remove("show"); $("menu").classList.remove("show");
+  $("conferir").style.display = dupla ? "none" : "";
+  if (dupla) { vez = comeca; comeca = 1 - comeca; anota(certas(segredo, mesa)); }
+  desenha();
+}
+function desenha() {
+  $("titulo").textContent = (dupla ? `${placar[0]} x ${placar[1]}` : "Fase " + S.fase) + " ▾";
+  $("caixa").innerHTML = segredo.map(c => `<div>${acabou ? garrafa(c) : "?"}</div>`).join("");
+  $("mesa").innerHTML = mesa.map((c, i) => `<div class="${i === sel ? "sel" : ""}">${garrafa(c)}</div>`).join("");
+  const f = $("fala"); f.className = dupla && !acabou ? "j" + vez : "";
+  const b = document.createElement("b"), s = document.createElement("div");
+  b.textContent = ultima === null ? "Qual é a ordem?" : plural(ultima);
+  s.textContent = acabou ? "Esta era a ordem escondida" : dupla ? `Jogador ${vez + 1}: troque 2 garrafas` : `Arrume e confira. Restam ${resta}`;
+  f.replaceChildren(b, s);
+}
+function anota(k) {
+  ultima = k;
+  const d = document.createElement("div"), s = document.createElement("span");
+  d.innerHTML = mesa.map(garrafa).join(""); s.textContent = plural(k); d.append(s); $("hist").prepend(d);
+}
+function troca(i, j) {
+  [mesa[i], mesa[j]] = [mesa[j], mesa[i]]; sel = -1; beep(420, .06); vibra(10);
+  if (dupla) confere(); else desenha();
+}
+function confere() {
+  if (acabou) return;
+  const k = certas(segredo, mesa), ganhou = k === mesa.length;
+  anota(k); resta--; beep(300 + 60 * k, .14);
+  if (ganhou || (!dupla && resta <= 0)) return termina(ganhou);
+  if (dupla) vez = 1 - vez;
+  desenha();
+}
+function termina(ganhou) {
+  acabou = true;
+  if (ganhou) { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .18), 150 + i * 130)); vibra(40); }
+  if (dupla) { placar[vez]++; $("fimT").textContent = `Jogador ${vez + 1} ganhou!`; $("fimP").textContent = `Placar: ${placar[0]} x ${placar[1]}`; $("de-novo").textContent = "Jogar de novo"; }
+  else if (ganhou) { desenha(); S.fase++; localStorage.garrafas = JSON.stringify(S); $("fimT").textContent = "Acertou!"; $("fimP").textContent = resta === 0 ? "Na última tentativa!" : resta === 1 ? "Sobrou 1 tentativa" : `Sobraram ${resta} tentativas`; $("de-novo").textContent = "Próxima"; }
+  else { $("fimT").textContent = "Acabaram as tentativas"; $("fimP").textContent = "Veja a ordem certa na caixa."; $("de-novo").textContent = "Tentar de novo"; }
+  if (dupla || !ganhou) desenha();
+  setTimeout(() => { if (acabou) $("fim").classList.add("show"); }, 900);
+}
+
+// ---------- dedo: arrastar uma garrafa sobre outra, ou tocar nas duas ----------
+let pega = null;
+const vagaEm = x => { const r = $("mesa").getBoundingClientRect(); return Math.max(0, Math.min(mesa.length - 1, Math.floor((x - r.left) / r.width * mesa.length))); };
+$("mesa").addEventListener("pointerdown", e => {
+  unlockAudio(); if (acabou || pega) return;
+  pega = { id: e.pointerId, i: vagaEm(e.clientX), x: e.clientX, y: e.clientY, moveu: false }; $("mesa").setPointerCapture(e.pointerId);
+});
+$("mesa").addEventListener("pointermove", e => {
+  if (!pega || e.pointerId !== pega.id) return;
+  const dx = e.clientX - pega.x, dy = e.clientY - pega.y;
+  if (!pega.moveu && Math.hypot(dx, dy) < 9) return;
+  pega.moveu = true; const d = $("mesa").children[pega.i]; d.classList.add("leva"); d.style.translate = dx + "px " + (dy - 16) + "px";
+});
+function solta(e) {
+  if (!pega || e.pointerId !== pega.id) return;
+  const { i, moveu } = pega, j = vagaEm(e.clientX); pega = null;
+  if (e.type === "pointercancel") return desenha();
+  if (moveu) return i === j ? (sel = -1, desenha()) : troca(i, j);
+  if (sel < 0) { sel = i; beep(360, .04); desenha(); }
+  else if (sel === i) { sel = -1; desenha(); }
+  else troca(sel, i);
+}
+$("mesa").addEventListener("pointerup", solta); $("mesa").addEventListener("pointercancel", solta);
+$("conferir").onclick = () => { unlockAudio(); if (pega) return; sel = -1; confere(); };
+$("de-novo").onclick = nova;
+$("so").onclick = () => { unlockAudio(); dupla = false; nova(); };
+$("dois").onclick = () => { unlockAudio(); dupla = true; placar = [0, 0]; comeca = 0; nova(); };
+$("home").onclick = () => { location.href = "../"; };
+function menu() { $("so").textContent = "Sozinho · fase " + S.fase; $("menu").classList.add("show"); }
+$("titulo").onclick = menu;
+$("menu").onclick = e => { if (e.target === $("menu") && segredo.length) $("menu").classList.remove("show"); };
+
+// ---------- som e vibração: as mesmas chaves dos outros jogos ----------
+let audio, soundOn = localStorage.sound !== "off"; const vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function beep(f, d) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .08);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .1);
+}
+const vibra = ms => { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); };
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+
+drawSound(); menu();
+</script>
+</body>
+</html>
