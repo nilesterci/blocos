@@ -205,8 +205,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("gLvl").textContent = x && x.fase > 1 ? "⭐ Fase " + x.fase : "Mire e estoure as gosmas"; }
 { let x = null; try { x = JSON.parse(localStorage.toro); } catch (_) {}
   document.getElementById("uLvl").textContent = x && x.fase > 1 ? "⭐ Fase " + x.fase : "Guie a chuva e encha os baldes"; }
-{ let x = null; try { x = JSON.parse(localStorage.bolinhada); } catch (_) {}
-  document.getElementById("hLvl").textContent = x && x.fase > 1 ? "⭐ Fase " + x.fase : "Fure e solte a bolinhada"; }
+{ let x = null; try { x = JSON.parse(localStorage.bolinhada2); } catch (_) {}
+  document.getElementById("hLvl").textContent = x && x.fase > 1 ? "⭐ Fase " + x.fase : "Pinte mais tela que o rival"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
