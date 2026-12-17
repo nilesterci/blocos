@@ -12,13 +12,23 @@ const achadas = () => Object.keys(S.comidas).length + Object.keys(S.brinquedos).
 // ---------- som: feito na hora, sem arquivo, e só depois do primeiro toque ----------
 let audio, ligado = localStorage.sound !== "off";
 if (navigator.audioSession) navigator.audioSession.type = "playback";
+// iPhone antigo não tem audioSession: um áudio vazio tocando em volta faz o som sair mesmo com a chavinha no silencioso
+let mudo = null;
+if (/Apple/.test(navigator.vendor) && navigator.maxTouchPoints > 0) {
+  const n = 8000, w = new DataView(new ArrayBuffer(44 + n)), txt = (p, s) => [...s].forEach((c, i) => w.setUint8(p + i, c.charCodeAt(0)));
+  txt(0, "RIFF"); w.setUint32(4, 36 + n, true); txt(8, "WAVEfmt "); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true);
+  w.setUint32(24, n, true); w.setUint32(28, n, true); w.setUint16(32, 1, true); w.setUint16(34, 8, true); txt(36, "data"); w.setUint32(40, n, true);
+  for (let i = 44; i < 44 + n; i++) w.setUint8(i, 128);
+  mudo = new Audio(URL.createObjectURL(new Blob([w.buffer], { type: "audio/wav" }))); mudo.loop = true;
+}
 let saida; // volume geral, com um limitador para não estourar quando vários sons se juntam
 function acorda() {
   if (!audio) try {
     audio = new (window.AudioContext || window.webkitAudioContext)(); saida = audio.createGain(); saida.gain.value = 2.6;
     saida.connect(audio.createDynamicsCompressor()).connect(audio.destination);
   } catch (_) {}
-  if (audio && audio.state !== "running") audio.resume();
+  if (audio && audio.state !== "running") audio.resume().catch(() => {});
+  if (mudo && ligado && mudo.paused) mudo.play().catch(() => {});
 }
 function tom(de, ate, d, quando = 0, tipo = "triangle", v = .15) {
   if (!ligado || !audio) return;
@@ -312,15 +322,27 @@ $("achados").onclick = () => {
   $("galeria").classList.add("show"); som.abre();
 };
 $("figuras").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.className) return naoPode(b); som.pop(); b.animate([{ transform: "none" }, { transform: "scale(1.25) rotate(8deg)" }, { transform: "none" }], 300); };
-$("pausa").onclick = () => $("adulto").classList.add("show");
+$("pausa").onclick = () => {
+  $("estado").textContent = `Som ${ligado ? "ligado" : "desligado"} (${audio ? audio.state + " " + audio.currentTime.toFixed(1) : "sem áudio"}${mudo ? mudo.paused ? ", apoio parado" : ", apoio tocando" : ""})`;
+  $("adulto").classList.add("show");
+};
+// O iPhone só libera o som com um toque simples (arrastar não conta): por isso o ▶ na entrada, e de novo se o som morreu enquanto o jogo estava em segundo plano.
+$("comeco").onclick = () => { acorda(); fecha(); som.magia(); if (!ocupado && !dormindo) corpo([{}, { transform: "translateY(-9%) scale(.96,1.05)" }, { transform: "scale(1.05,.94)" }, {}], 420); };
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden) { if (mudo) mudo.pause(); return; }
+  if (!audio || !ligado) return;
+  acorda(); await espera(300); const t = audio.currentTime; await espera(300);
+  if (document.hidden || audio.currentTime > t) return;
+  audio.close().catch(() => {}); audio = null; $("comeco").classList.add("show");
+});
 document.querySelectorAll(".fecha").forEach(b => { b.onclick = fecha; });
-document.querySelectorAll(".over").forEach(o => o.addEventListener("click", e => { if (e.target === o) fecha(); }));
+document.querySelectorAll(".over:not(#comeco)").forEach(o => o.addEventListener("click", e => { if (e.target === o) fecha(); }));
 // sair pede 1 segundo de dedo firme, para a criança não sair sem querer (no teclado, Enter)
 let segura = 0; const sair = $("sair"), vaiEmbora = () => { location.href = "../"; };
 sair.onpointerdown = () => { sair.classList.add("indo"); segura = setTimeout(vaiEmbora, 1000); };
 for (const n of ["pointerup", "pointerleave", "pointercancel"]) sair.addEventListener(n, () => { clearTimeout(segura); sair.classList.remove("indo"); });
 sair.onclick = e => { if (e.detail === 0) vaiEmbora(); };
-$("som").onclick = () => { ligado = !ligado; localStorage.sound = ligado ? "on" : "off"; desenhaSom(); acorda(); som.pop(); };
+$("som").onclick = () => { ligado = !ligado; localStorage.sound = ligado ? "on" : "off"; desenhaSom(); if (!ligado && mudo) mudo.pause(); acorda(); som.pop(); };
 document.addEventListener("contextmenu", e => e.preventDefault());
 
 if (!liberado(S.quem)) S.quem = 0;

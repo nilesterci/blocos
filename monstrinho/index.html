@@ -62,6 +62,8 @@
   #figuras .falta { background: #e4e0ee; box-shadow: none; color: transparent; text-shadow: 0 0 0 rgba(22,10,46,.35); } #figuras :is(.brinquedos, .surpresas) .falta { background: #e4e0ee; }
   @media (max-height: 500px) { #lista { grid-template-columns: repeat(6, 1fr); } #figuras > div { grid-template-columns: repeat(12, 1fr); } .card { width: min(100%, 780px); padding: 14px; } .card .fecha { width: 56px; height: 56px; margin-top: 10px; } }
   #adulto p { font-size: 17px; font-weight: 600; line-height: 1.35; margin: 0 0 16px; }
+  #comeco { background: rgba(22,10,46,.25); } #comeco button { width: min(46vw, 34vh, 210px); aspect-ratio: 1; border-radius: 50%; background: #62dd2c; font-size: min(20vw, 15vh, 92px); padding: 0 0 0 .12em; }
+  #estado { display: block; margin: -6px 0 14px; font-size: 13px; }
   #sair { position: relative; overflow: hidden; width: 100%; padding: 16px; border-radius: 18px; background: #fff; font-size: 18px; } #sair b { position: relative; font-weight: 400; }
   #sair::before { content: ""; position: absolute; inset: 0; background: #ff9ecb; transform: scaleX(0); transform-origin: left; } #sair.indo::before { transform: none; transition: transform 1s linear; }
 </style>
@@ -76,9 +78,10 @@
 <div id="palco"><svg id="arco" viewBox="0 0 500 250" fill="none" stroke-width="21"><path d="M40 250 A210 210 0 0 1 460 250" stroke="#ff2d2d"/><path d="M60 250 A190 190 0 0 1 440 250" stroke="#ffe500"/><path d="M80 250 A170 170 0 0 1 420 250" stroke="#62dd2c"/><path d="M100 250 A150 150 0 0 1 400 250" stroke="#2f9bff"/></svg></div>
 <div id="pratos"></div>
 <div id="mao"></div><div id="dica"><span></span><b>👆</b></div>
+<div class="over show" id="comeco"><button aria-label="Jogar">▶</button></div>
 <div class="over" id="monstros"><div class="card"><div id="lista"></div><button class="fecha" aria-label="Voltar ao jogo">▶</button></div></div>
 <div class="over" id="galeria"><div class="card"><div id="figuras"></div><button class="fecha" aria-label="Voltar ao jogo">▶</button></div></div>
-<div class="over" id="adulto"><div class="card"><p>Pausa. Arraste a comida até o monstrinho, ou toque nela e depois nele. Não tem como perder.</p><button id="sair"><b>Segure para sair</b></button><button class="fecha" aria-label="Voltar ao jogo">▶</button></div></div>
+<div class="over" id="adulto"><div class="card"><p>Pausa. Arraste a comida até o monstrinho, ou toque nela e depois nele. Não tem como perder.</p><small id="estado"></small><button id="sair"><b>Segure para sair</b></button><button class="fecha" aria-label="Voltar ao jogo">▶</button></div></div>
 <script src="desenho.js"></script>
 <script src="reacoes.js"></script>
 <script src="brinquedos.js"></script>
