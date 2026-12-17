@@ -33,16 +33,17 @@
   #palco .dorme .respira { animation: ronca 3.6s ease-in-out infinite; } @keyframes ronca { 50% { transform: scale(1.05, 1.03); } }
   .monstro path, .monstro circle, .monstro ellipse { transition: fill .35s, stroke .35s; }
   .monstro .braco { transition: transform .3s; } .monstro.bracos .braco.e { transform: rotate(105deg); } .monstro.bracos .braco.d { transform: rotate(-105deg); }
-  .monstro :is(.arco, .x, .estrela, .fogo, .gelo, .migalhas, .bigode, .coelho) { display: none; }
-  .monstro :is(.fogo, .gelo, .migalhas, .bigode, .coelho).show { display: block; }
+  .monstro :is(.arco, .x, .estrela, .fogo, .gelo, .migalhas, .bigode, .coelho, .macarrao, .chiclete, .espuma, .carro, .foguete, .balao, .sombrinha, .cartola, .coroa, .laco, .oculos) { display: none; }
+  .monstro .show { display: block !important; }
   .monstro:is([data-olho=feliz], [data-olho=aperta]) .aberto { display: none; }
   .monstro[data-olho=feliz] .arco, .monstro[data-olho=aperta] .x, .monstro[data-olho=brilho] .estrela { display: block; }
   .fx { position: absolute; font-style: normal; line-height: 1; pointer-events: none; z-index: 2; }
-  .fx.forma { width: 1em; height: 1em; border: 3px solid var(--ink); border-radius: 50%; } .fx.semente { height: 1.4em; border: 0; } .fx.gelinho { border-radius: 25%; } .fx.bolha { border-color: #fff; }
+  .fx.forma { width: 1em; height: 1em; border: 3px solid var(--ink); border-radius: 50%; } .fx.semente { height: 1.4em; border: 0; } .fx.gelinho { border-radius: 25%; } .fx.bolha { border-color: #fff; } .fx.puff { border: 0; filter: blur(3px); opacity: .8; }
   .pingo { position: fixed; width: 14px; height: 20px; border: 3px solid var(--ink); border-radius: 50% 50% 50% 50% / 65% 65% 40% 40%; pointer-events: none; }
   #arco { position: absolute; left: -12%; top: -16%; width: 124%; opacity: 0; transition: opacity .4s; pointer-events: none; } #arco.show { opacity: 1; }
   #pratos { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 2.5vh); display: flex; justify-content: center; gap: min(4.5vw, 34px); }
   .prato { width: var(--prato); height: var(--prato); flex: none; border-radius: 50%; background: #fff; border-width: 5px; box-shadow: 0 7px 0 var(--ink); transition: translate .15s, background .15s; touch-action: none; }
+  .prato.brinq { border-radius: 26%; background: #ffc2e2; } .prato.brinq.sel { background: #ffe500; }
   .prato span { display: block; font-size: calc(var(--prato) * .58); line-height: 1; pointer-events: none; transition: opacity .2s; }
   .prato.sel { translate: 0 -10px; background: #ffe500; box-shadow: 0 15px 0 -2px var(--ink); }
   .ocupado .prato span { opacity: .45; } .prato.vazio span, .ocupado .prato.vazio span { opacity: 0; }
@@ -52,13 +53,14 @@
   .over.show { display: flex; }
   .card { width: min(100%, 560px); max-height: 92vh; overflow: auto; touch-action: pan-y; background: #fff; border: 5px solid var(--ink); border-radius: 28px; padding: 22px; box-shadow: 7px 8px 0 var(--ink); text-align: center; }
   .card .fecha { width: 72px; height: 72px; border-radius: 50%; font-size: 30px; background: #62dd2c; margin-top: 18px; }
-  #lista { display: flex; justify-content: center; gap: 12px; }
-  #lista button { flex: 1; min-width: 0; max-width: 165px; border-radius: 22px; background: #86dcff; padding: 26px 10px 10px; } #lista button:nth-child(2) { background: #ffdf52; } #lista button:nth-child(3) { background: #5fe6cf; }
+  #lista { display: grid; align-items: start; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  #lista button { min-width: 0; border-radius: 22px; background: var(--fundo); padding: 22px 10px 10px; }
   #lista svg { height: auto; } #lista .preso svg { filter: brightness(0) opacity(.75); }
   .bolas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding-top: 10px; } .bolas i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; } .bolas .sim { background: #ff1f6b; }
-  #figuras > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } #figuras > .surpresas { grid-template-columns: repeat(5, 1fr); margin-top: 16px; padding-top: 16px; border-top: 5px dotted var(--ink); }
-  #figuras button { aspect-ratio: 1; min-width: 0; border-radius: 20px; background: #ffdf52; font-size: min(9vw, 50px); line-height: 1; } #figuras .surpresas button { background: #ff9ecb; font-size: min(7vw, 42px); }
-  #figuras .falta { background: #e4e0ee; box-shadow: none; color: transparent; text-shadow: 0 0 0 rgba(22,10,46,.35); } #figuras .surpresas .falta { background: #f5e3ee; }
+  #figuras > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } #figuras > div + div { margin-top: 12px; padding-top: 12px; border-top: 5px dotted var(--ink); }
+  #figuras button { aspect-ratio: 1; min-width: 0; border-width: 3px; border-radius: 14px; background: #ffdf52; font-size: min(7vw, 44px); line-height: 1; } #figuras .brinquedos button { background: #ffc2e2; } #figuras .surpresas button { background: #9fe8ff; }
+  #figuras .falta { background: #e4e0ee; box-shadow: none; color: transparent; text-shadow: 0 0 0 rgba(22,10,46,.35); } #figuras :is(.brinquedos, .surpresas) .falta { background: #e4e0ee; }
+  @media (max-height: 500px) { #lista { grid-template-columns: repeat(6, 1fr); } #figuras > div { grid-template-columns: repeat(12, 1fr); } .card { width: min(100%, 780px); padding: 14px; } .card .fecha { width: 56px; height: 56px; margin-top: 10px; } }
   #adulto p { font-size: 17px; font-weight: 600; line-height: 1.35; margin: 0 0 16px; }
   #sair { position: relative; overflow: hidden; width: 100%; padding: 16px; border-radius: 18px; background: #fff; font-size: 18px; } #sair b { position: relative; font-weight: 400; }
   #sair::before { content: ""; position: absolute; inset: 0; background: #ff9ecb; transform: scaleX(0); transform-origin: left; } #sair.indo::before { transform: none; transition: transform 1s linear; }
@@ -79,6 +81,7 @@
 <div class="over" id="adulto"><div class="card"><p>Pausa. Arraste a comida até o monstrinho, ou toque nela e depois nele. Não tem como perder.</p><button id="sair"><b>Segure para sair</b></button><button class="fecha" aria-label="Voltar ao jogo">▶</button></div></div>
 <script src="desenho.js"></script>
 <script src="reacoes.js"></script>
+<script src="brinquedos.js"></script>
 <script src="jogo.js"></script>
 </body>
 </html>

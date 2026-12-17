@@ -241,8 +241,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
 { let x = null; try { x = JSON.parse(localStorage.velha); } catch (_) {}
   document.getElementById("wLvl").textContent = x && x.vitorias ? "🏆 " + x.vitorias + (x.vitorias > 1 ? " vitórias" : " vitória") : "Faça três em linha"; }
 { let x = null; try { x = JSON.parse(localStorage.monstrinho); } catch (_) {}
-  const n = x && x.comidas ? Object.keys(x.comidas).length + Object.keys(x.surpresas || {}).length : 0;
-  document.getElementById("xLvl").textContent = n ? "📖 " + n + " de 17 descobertas" : "Dê comida e veja o que acontece"; }
+  const n = x && x.comidas ? Object.keys(x.comidas).length + Object.keys(x.brinquedos || {}).length + Object.keys(x.surpresas || {}).length : 0;
+  document.getElementById("xLvl").textContent = n ? "📖 " + n + " de 43 descobertas" : "Dê comida e veja o que acontece"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
