@@ -12,8 +12,9 @@ for (let f = 1; f <= 40; f++) { // toda fase tem 18 guarda-chuvas, dentro do cam
   const a = lerSalvo({ moedas: 5, fase: 7, gotas: 30, lv: Array(18).fill(4) });
   assert.deepEqual([a.gotas.length, a.compradas, a.fase, a.lv[3]], [30, 28, 7, 4]);
   assert.equal(lerSalvo(null).gotas.length, 2); assert.equal(lerSalvo({ gotas: [1, 'x'] }).gotas.length, 2);
-  a.moedas = 1e9; const j = new Jogo(a); assert(j.compra('juntar'));
-  assert.deepEqual([a.gotas.length, j.gotas.length, a.gotas.filter(n => n === 2).length, j.gotas.filter(g => g.n === 2).length], [29, 29, 1, 1]);
+  a.moedas = 1e9; const j = new Jogo(a); 
+  for (let k = 0; k < 3000; k++) { a.moedas = Infinity; assert(j.compra('gota')); assert(a.gotas.length === 30 && j.gotas.length === 30); } // nunca trava por falta de par
+  assert.deepEqual([...a.gotas].sort(), j.gotas.map(g => g.n).sort());
   assert.equal(parDeGotas({ gotas: [3, 1, 2] }), 0);
 }
 const mira = process.argv[2] !== 'parado', j = new Jogo(novoEstado(), sorteio(5)), dt = 1 / 30;
@@ -25,7 +26,7 @@ while (j.S.fase <= 24 && t < 3600 * 4) {
   if (mira) j.S.nuvem = (j.ouro + 0.5) * L / N_BALDES;
   if (t > compra) { // compra o mais barato a cada 0,7 s
     compra = t + 0.7;
-    const op = [['forca'], ['balde'], ...(j.S.gotas.length < MAX_GOTAS ? [['gota']] : []), ...(parDeGotas(j.S) ? [['juntar']] : []), ...j.S.lv.map((_, i) => ['guarda', i])];
+    const op = [['forca'], ['balde'], ['gota'], ...j.S.lv.map((_, i) => ['guarda', i])];
     op.sort((a, b) => custo[a[0]](j.S, a[1]) - custo[b[0]](j.S, b[1]));
     j.compra(...op[0]);
   }

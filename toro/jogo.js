@@ -4,11 +4,10 @@ const L = 100, A = 130, R_GOTA = 1.8, R_GUARDA = 5.4, Y_NUVEM = 9, Y_BALDE = 113
 const GRAV = 95, VMAX = 85, QUIQUE = 0.45, OURO = 4, T_OURO = 15, MAX_GOTAS = 30;
 const LINHAS = [4, 3, 4, 3, 4], N_GUARDAS = 18;
 
-const novoEstado = () => ({ moedas: 0, fase: 1, gotas: [1, 1], compradas: 0, juntadas: 0, forca: 0, balde: 0, lv: Array(N_GUARDAS).fill(1), enchido: 0, nuvem: 50 });
+const novoEstado = () => ({ moedas: 0, fase: 1, gotas: [1, 1], compradas: 0, forca: 0, balde: 0, lv: Array(N_GUARDAS).fill(1), enchido: 0, nuvem: 50 });
 
 const custo = {
   gota: S => Math.round(25 * 1.42 ** S.compradas),
-  juntar: S => Math.round(60 * 1.5 ** S.juntadas),
   forca: S => Math.round(80 * 2.05 ** S.forca),
   balde: S => Math.round(120 * 1.8 ** S.balde),
   guarda: (S, i) => Math.round(8 * 1.65 ** (S.lv[i] - 1)),
@@ -29,7 +28,7 @@ function lerSalvo(g) {
   return S;
 }
 const multBalde = S => 1 + 0.25 * S.balde;
-const meta = fase => Math.round(220 * 3.8 ** Math.min(fase - 1, 12) * 2.8 ** Math.max(0, fase - 13)); // depois da 13 as gotas já estão no máximo
+const meta = fase => Math.round(220 * 3.8 ** Math.min(fase - 1, 12) * 2.5 ** Math.max(0, fase - 13)); // depois da 13 as gotas já estão no máximo
 
 function sorteio(semente) { return () => ((semente = (semente * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); }
 
@@ -99,17 +98,20 @@ class Jogo {
     this.solta(g, 0.25 + this.rnd() * 0.5);
   }
   compra(tipo, i) {
-    const S = this.S, c = custo[tipo](S, i), par = tipo === 'juntar' ? parDeGotas(S) : 0;
-    if (S.moedas < c || (tipo === 'gota' && S.gotas.length >= MAX_GOTAS) || (tipo === 'juntar' && !par)) return false;
+    const S = this.S, c = custo[tipo](S, i);
+    if (S.moedas < c) return false;
     S.moedas -= c;
-    if (tipo === 'gota') { S.gotas.push(1); S.compradas++; this.novaGota(1); }
-    else if (tipo === 'juntar') {
-      S.juntadas++;
-      S.gotas.splice(S.gotas.indexOf(par), 1); S.gotas[S.gotas.indexOf(par)]++;
-      const [a, b] = this.gotas.filter(g => g.n === par); // a que sobra cresce no lugar e leva as moedas da outra
-      a.n++; a.r = raioGota(a.n); a.v += b.v; this.gotas.splice(this.gotas.indexOf(b), 1);
-    } else if (tipo === 'guarda') S.lv[i]++; else S[tipo]++;
+    if (tipo === 'gota') { if (S.gotas.length >= MAX_GOTAS) this.junta(); S.gotas.push(1); S.compradas++; this.novaGota(1); }
+    else if (tipo === 'guarda') S.lv[i]++; else S[tipo]++;
     return true;
+  }
+  /** Chuva cheia: o menor par vira uma gota maior, de graça, e abre lugar. Só aqui: juntando sempre, sobrariam 3 ou 4 gotas na tela. */
+  junta() {
+    const S = this.S, par = parDeGotas(S);
+    S.gotas.splice(S.gotas.indexOf(par), 1); S.gotas[S.gotas.indexOf(par)]++;
+    const [a, b] = this.gotas.filter(g => g.n === par); // a que sobra cresce no lugar e leva as moedas da outra
+    a.n++; a.r = raioGota(a.n); a.v += b.v; this.gotas.splice(this.gotas.indexOf(b), 1);
+    this.eventos.push({ tipo: 'junta', n: a.n, x: a.x, y: a.y });
   }
   cheio() { return this.S.enchido >= meta(this.S.fase); }
   proximaFase() {

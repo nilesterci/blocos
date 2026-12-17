@@ -25,13 +25,12 @@
   .lvl { font-family: Bungee, Rubik, sans-serif; font-size: 15px; background: var(--ink); color: var(--lime); padding: 6px 12px; border-radius: 10px; transform: rotate(2deg); text-align: center; }
   .bar { height: 8px; width: 86px; margin-top: 4px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--cyan); }
-  #panel { position: fixed; left: 50%; width: min(100%, 560px); translate: -50% 0; bottom: 0; padding: 0 10px calc(env(safe-area-inset-bottom) + 12px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  #panel { position: fixed; left: 50%; width: min(100%, 560px); translate: -50% 0; bottom: 0; padding: 0 10px calc(env(safe-area-inset-bottom) + 12px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .up { font: inherit; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; padding: 6px 4px 0; box-shadow: 4px 4px 0 var(--ink);
         display: flex; flex-direction: column; align-items: center; gap: 1px; overflow: hidden; cursor: pointer; }
   .up:nth-child(1) { background: var(--cyan); transform: rotate(-2deg); }
-  .up:nth-child(2) { background: #ff5ab4; transform: rotate(1deg); }
-  .up:nth-child(3) { background: var(--lime); transform: rotate(-1deg); }
-  .up:nth-child(4) { background: var(--orange); transform: rotate(1deg); }
+  .up:nth-child(2) { background: var(--lime); transform: rotate(1deg); }
+  .up:nth-child(3) { background: var(--orange); transform: rotate(-1deg); }
   .up:active:not(:disabled) { translate: 2px 2px; box-shadow: 2px 2px 0 var(--ink); }
   .up:disabled { filter: saturate(.45) brightness(.8); cursor: default; }
   .up svg { width: 38px; height: 38px; }
@@ -55,8 +54,6 @@
 <div id="panel">
   <button class="up" id="bGota"><svg viewBox="0 0 44 44"><path d="M18 5 Q31 22 31 29 A13 13 0 0 1 5 29 Q5 22 18 5Z" fill="#fff" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"/><path d="M36 7v12M30 13h12" stroke="#160a2e" stroke-width="5" stroke-linecap="round"/></svg>
     <b>+ Gota</b><small id="sGota"></small><span class="price" id="pGota"></span></button>
-  <button class="up" id="bJuntar"><svg viewBox="0 0 44 44"><g stroke="#160a2e" stroke-width="3" stroke-linejoin="round"><path d="M10 3Q16 11 16 14A6 6 0 0 1 4 14Q4 11 10 3Z M34 3Q40 11 40 14A6 6 0 0 1 28 14Q28 11 34 3Z" fill="#fff"/><path d="M22 14Q33 28 33 32A11 10 0 0 1 11 32Q11 28 22 14Z" fill="#7dff1a"/></g></svg>
-    <b>Juntar</b><small id="sJuntar"></small><span class="price" id="pJuntar"></span></button>
   <button class="up" id="bForca"><svg viewBox="0 0 44 44"><path d="M22 3 Q38 22 38 28 A16 14 0 0 1 6 28 Q6 22 22 3Z" fill="#ff1f6b" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"/><path d="M14 30l8-9 8 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <b>Força</b><small id="sForca"></small><span class="price" id="pForca"></span></button>
   <button class="up" id="bBalde"><svg viewBox="0 0 44 44"><path d="M8 18a14 14 0 0 1 28 0" fill="none" stroke="#160a2e" stroke-width="3"/><path d="M5 18H39L34 41H10Z" fill="#ffe500" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"/></svg>
@@ -171,13 +168,12 @@ function desenha() {
 const por = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
 function painel() {
   por("coins", fmt(S.moedas)); por("lvl", "Fase " + S.fase); $("prog").style.width = Math.min(100, 100 * S.enchido / meta(S.fase)) + "%";
-  const cheio = S.gotas.length >= MAX_GOTAS, par = parDeGotas(S);
-  por("sGota", S.gotas.length + " de " + MAX_GOTAS); por("pGota", cheio ? "Máx." : fmt(custo.gota(S))); $("bGota").disabled = cheio || S.moedas < custo.gota(S);
-  por("sJuntar", par ? `2 nv ${par} → ${par + 1}` : "falta par"); por("pJuntar", fmt(custo.juntar(S))); $("bJuntar").disabled = !par || S.moedas < custo.juntar(S);
+  const cheio = S.gotas.length >= MAX_GOTAS;
+  por("sGota", cheio ? "e junta 2" : S.gotas.length + " gotas"); por("pGota", fmt(custo.gota(S))); $("bGota").disabled = S.moedas < custo.gota(S);
   por("sForca", "vale x" + fmt(Math.max(1, Math.round(forca(S) * 10) / 10)).replace(/^1$/, forca(S) > 1 ? "1,5" : "1")); por("pForca", fmt(custo.forca(S))); $("bForca").disabled = S.moedas < custo.forca(S);
   por("sBalde", "pagam x" + multBalde(S).toLocaleString("pt-BR")); por("pBalde", fmt(custo.balde(S))); $("bBalde").disabled = S.moedas < custo.balde(S);
 }
-for (const [id, tipo] of [["bGota", "gota"], ["bJuntar", "juntar"], ["bForca", "forca"], ["bBalde", "balde"]]) $(id).onclick = () => { if (jogo.compra(tipo)) { salva(); painel(); } };
+for (const [id, tipo] of [["bGota", "gota"], ["bForca", "forca"], ["bBalde", "balde"]]) $(id).onclick = () => { if (jogo.compra(tipo)) { salva(); painel(); } };
 $("home").onclick = () => { salva(); location.href = "../"; };
 
 // ---------- toque: arrastar move a nuvem; toque curto num guarda-chuva melhora ele ----------
@@ -212,7 +208,8 @@ function quadro(t) {
   if (festa > 0) { if ((festa -= dt) <= 0) $("banner").classList.remove("show"); }
   else {
     jogo.passo(dt);
-    for (const ev of jogo.eventos) if (pops.length < 24) pops.push({ x: Math.max(9, Math.min(91, ev.x)), y: 108, txt: "+" + fmt(ev.ganho), cor: ev.ouro ? "#ffe500" : "#fff", t: 0 });
+    for (const ev of jogo.eventos) if (ev.tipo === "junta") pops.push({ x: Math.max(24, Math.min(76, ev.x)), y: ev.y, txt: "Juntou! Nível " + ev.n, cor: "#7dff1a", t: 0 });
+      else if (pops.length < 24) pops.push({ x: Math.max(14, Math.min(86, ev.x)), y: 108, txt: "+" + fmt(ev.ganho), cor: ev.ouro ? "#ffe500" : "#fff", t: 0 });
     jogo.eventos.length = 0;
     if (jogo.cheio()) {
       const feita = S.fase, bonus = jogo.proximaFase(); fundo = null; festa = 1.8; salva();
