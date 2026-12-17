@@ -48,6 +48,7 @@
   #v { background: #006b3c; }
   #w { background: #5a1fa8; }
   #x { background: #1f7fb8; }
+  #y { background: #d1408a; }
 </style>
 </head>
 <body>
@@ -188,6 +189,10 @@
   <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><path d="M92 112 L84 42 L146 78Z M308 112 L316 42 L254 78Z" fill="#ffe500"/><path d="M200 60 C310 60 362 150 362 250 C362 345 300 380 200 380 C100 380 38 345 38 250 C38 150 90 60 200 60Z" fill="#62dd2c"/><circle cx="148" cy="158" r="42" fill="#fff"/><circle cx="252" cy="158" r="42" fill="#fff"/><g fill="#160a2e" stroke="none"><circle cx="156" cy="164" r="22"/><circle cx="244" cy="164" r="22"/></g><path d="M116 236 Q200 250 284 236 Q200 396 116 236Z" fill="#6b0c2c"/><path d="M170 244 V266 H198 V246" fill="#fff" stroke-width="6"/></svg>
   <div><b>Monstrinho</b><span id="xLvl"></span></div>
 </a>
+<a id="y" href="pulapula/">
+  <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><path d="M20 300 H380 V390 H20Z" fill="#7ee03a"/><path d="M60 250 Q140 40 230 170" fill="none" stroke-dasharray="4 30" stroke="#fff"/><path d="M300 70 L316 106 L356 108 L325 133 L336 172 L300 150 L264 172 L275 133 L244 108 L284 106Z" fill="#ffe500"/><circle cx="230" cy="215" r="70" fill="#ff3b3b"/><circle cx="215" cy="200" r="17" fill="#fff" stroke-width="8"/><circle cx="262" cy="200" r="17" fill="#fff" stroke-width="8"/><g fill="#160a2e" stroke="none"><circle cx="220" cy="203" r="8"/><circle cx="267" cy="203" r="8"/></g><path d="M215 245 Q240 262 262 245" fill="none" stroke-width="10"/></svg>
+  <div><b>Pula-Pula!</b><span id="yLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -243,6 +248,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
 { let x = null; try { x = JSON.parse(localStorage.monstrinho); } catch (_) {}
   const n = x && x.comidas ? Object.keys(x.comidas).length + Object.keys(x.brinquedos || {}).length + Object.keys(x.surpresas || {}).length : 0;
   document.getElementById("xLvl").textContent = n ? "📖 " + n + " de 43 descobertas" : "Dê comida e veja o que acontece"; }
+{ let x = null; try { x = JSON.parse(localStorage.pulapula); } catch (_) {}
+  document.getElementById("yLvl").textContent = x && x.estrelas ? "⭐ " + x.estrelas + " estrelas" : "Toque para pular"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
