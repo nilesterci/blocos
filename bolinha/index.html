@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffdf52">
+<title>Cadê a Bolinha?</title>
+<link rel="stylesheet" href="../comum/kit.css">
+<style>
+  body { background: #ffdf52; }
+  #mesa { position: fixed; left: -10vw; right: -10vw; bottom: -6vh; height: 42vh; background: #ff8f4a; border-top: 6px solid var(--ink); border-radius: 50% 50% 0 0 / 22% 22% 0 0; }
+  #mesa::after { content: ""; position: absolute; inset: 22px 12vw auto; height: 14px; border-radius: 7px; background: rgba(255,255,255,.3); }
+  #palco { position: fixed; left: 0; right: 0; bottom: 34vh; height: calc(var(--larg, 120px) * 1.15); }
+  .pote, .coisa { position: absolute; left: 0; bottom: 0; width: var(--larg, 120px); }
+  .pote { height: calc(var(--larg) * 1.08); border: 0; box-shadow: none; background: none; touch-action: none; filter: drop-shadow(0 8px 0 rgba(22,10,46,.25)); }
+  .pote svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .escolha .pote { animation: chama 1.6s ease-in-out infinite; } .escolha .pote:nth-child(2n) { animation-delay: -.8s; }
+  @keyframes chama { 50% { translate: 0 -6px; } }
+  .coisa { z-index: 1; display: flex; justify-content: center; align-items: flex-end; height: calc(var(--larg) * .9); pointer-events: none; line-height: 1; }
+  .coisa svg, .coisa span { display: block; }
+  #placar { position: fixed; top: calc(env(safe-area-inset-top) + 82px); left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 8px; font: 800 34px Rubik, sans-serif; color: #fff; -webkit-text-stroke: 6px var(--ink); paint-order: stroke; }
+  #placar span { -webkit-text-stroke: 0; }
+  #quem { font-size: 30px; }
+  .confete { position: fixed; width: 14px; height: 18px; border: 3px solid var(--ink); border-radius: 4px; pointer-events: none; z-index: 5; }
+  #figuras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  #figuras button { aspect-ratio: 1; min-width: 0; border-width: 3px; border-radius: 16px; background: #ffdf52; font-size: min(10vw, 50px); line-height: 1; }
+  #figuras .falta { background: #e4e0ee; box-shadow: none; color: transparent; text-shadow: 0 0 0 rgba(22,10,46,.35); }
+  @media (max-height: 500px) { #figuras { grid-template-columns: repeat(8, 1fr); } #palco { bottom: 28vh; } #mesa { height: 36vh; } }
+</style>
+</head>
+<body>
+<div id="mesa"></div>
+<div id="placar"></div>
+<div id="palco"></div>
+<div class="dedo" id="dedo">👆</div>
+<script src="../comum/kit.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

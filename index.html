@@ -49,6 +49,7 @@
   #w { background: #5a1fa8; }
   #x { background: #1f7fb8; }
   #y { background: #d1408a; }
+  #z { background: #c98a00; }
 </style>
 </head>
 <body>
@@ -193,6 +194,10 @@
   <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><path d="M20 300 H380 V390 H20Z" fill="#7ee03a"/><path d="M60 250 Q140 40 230 170" fill="none" stroke-dasharray="4 30" stroke="#fff"/><path d="M300 70 L316 106 L356 108 L325 133 L336 172 L300 150 L264 172 L275 133 L244 108 L284 106Z" fill="#ffe500"/><circle cx="230" cy="215" r="70" fill="#ff3b3b"/><circle cx="215" cy="200" r="17" fill="#fff" stroke-width="8"/><circle cx="262" cy="200" r="17" fill="#fff" stroke-width="8"/><g fill="#160a2e" stroke="none"><circle cx="220" cy="203" r="8"/><circle cx="267" cy="203" r="8"/></g><path d="M215 245 Q240 262 262 245" fill="none" stroke-width="10"/></svg>
   <div><b>Pula-Pula!</b><span id="yLvl"></span></div>
 </a>
+<a id="z" href="bolinha/">
+  <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><path d="M10 330 H390" /><path d="M40 320 L62 150 Q110 120 158 150 L180 320Z" fill="#a855ff"/><circle cx="110" cy="132" r="14" fill="#ffe500"/><path d="M220 196 L246 40 Q296 12 346 40 L372 196Z" fill="#2f9bff" transform="rotate(-12 296 120)"/><circle cx="292" cy="268" r="56" fill="#ffe500"/><circle cx="274" cy="262" r="8" fill="#160a2e" stroke="none"/><circle cx="310" cy="262" r="8" fill="#160a2e" stroke="none"/><path d="M272 290 Q292 304 312 290" fill="none" stroke-width="9"/></svg>
+  <div><b>Cadê a Bolinha?</b><span id="zLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -250,6 +255,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("xLvl").textContent = n ? "📖 " + n + " de 43 descobertas" : "Dê comida e veja o que acontece"; }
 { let x = null; try { x = JSON.parse(localStorage.pulapula); } catch (_) {}
   document.getElementById("yLvl").textContent = x && x.estrelas ? "⭐ " + x.estrelas + " estrelas" : "Toque para pular"; }
+{ let x = null; try { x = JSON.parse(localStorage.bolinha); } catch (_) {}
+  document.getElementById("zLvl").textContent = x && x.achou ? "Achou " + x.achou + " vezes" : "Onde ela se escondeu?"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
