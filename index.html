@@ -41,6 +41,7 @@
   #q { background: #4a4f63; }
   #r { background: #b0175a; }
   #g { background: #127a52; }
+  #u { background: #5a1fd1; }
 </style>
 </head>
 <body>
@@ -153,6 +154,10 @@
   <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4" stroke-linejoin="round"><circle cx="50" cy="16" r="10" fill="#ffe500"/><path d="M20 88 C20 48 80 48 80 88 Q72 96 65 88 Q57 96 50 88 Q43 96 35 88 Q28 96 20 88 Z" fill="#7dff1a"/><circle cx="68" cy="40" r="6" fill="#fff"/></g><circle cx="40" cy="72" r="4" fill="#160a2e"/><circle cx="60" cy="72" r="4" fill="#160a2e"/></svg>
   <div><b>Gosmas!</b><span id="gLvl"></span></div>
 </a>
+<a id="u" href="toro/">
+  <svg class="pic" viewBox="0 0 100 100"><g stroke="#160a2e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M50 58 V84 a7 7 0 0 0 14 0" fill="none"/><path d="M12 60 A38 36 0 0 1 88 60 Q75 48 63 60 Q50 48 37 60 Q25 48 12 60 Z" fill="#ff1f6b"/><path d="M28 4 Q37 17 28 21 Q19 17 28 4 Z M74 2 Q83 15 74 19 Q65 15 74 2 Z" fill="#00d9ff"/></g></svg>
+  <div><b>Toró!</b><span id="uLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -193,6 +198,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("rLvl").textContent = x && x.lv > 1 ? "⭐ Fase " + x.lv : x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Pintar bichinhos"; }
 { let x = null; try { x = JSON.parse(localStorage.gosma); } catch (_) {}
   document.getElementById("gLvl").textContent = x && x.fase > 1 ? "⭐ Fase " + x.fase : "Mire e estoure as gosmas"; }
+{ let x = null; try { x = JSON.parse(localStorage.toro); } catch (_) {}
+  document.getElementById("uLvl").textContent = x && x.fase > 1 ? "⭐ Fase " + x.fase : "Guie a chuva e encha os baldes"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });

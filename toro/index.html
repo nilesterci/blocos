@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5a1fd1">
+<title>Toró!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; --orange: #ff8a00; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #5a1fd1;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); }
+  .money { font-family: Bungee, Rubik, sans-serif; font-size: 25px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); flex: 1; white-space: nowrap; }
+  .coin { display: inline-block; width: .8em; height: .8em; border-radius: 50%; vertical-align: -.05em; margin-right: .25em;
+          background: radial-gradient(circle at 35% 35%, #fff6b0, #ffc400 55%, #c98a00); border: 2px solid var(--ink); }
+  .lvl { font-family: Bungee, Rubik, sans-serif; font-size: 15px; background: var(--ink); color: var(--lime); padding: 6px 12px; border-radius: 10px; transform: rotate(2deg); text-align: center; }
+  .bar { height: 8px; width: 86px; margin-top: 4px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--cyan); }
+  #panel { position: fixed; left: 50%; width: min(100%, 560px); translate: -50% 0; bottom: 0; padding: 0 10px calc(env(safe-area-inset-bottom) + 12px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .up { font: inherit; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; padding: 6px 4px 0; box-shadow: 4px 4px 0 var(--ink);
+        display: flex; flex-direction: column; align-items: center; gap: 1px; overflow: hidden; cursor: pointer; }
+  .up:nth-child(1) { background: var(--cyan); transform: rotate(-2deg); }
+  .up:nth-child(2) { background: var(--lime); transform: rotate(1deg); }
+  .up:nth-child(3) { background: var(--orange); transform: rotate(-1deg); }
+  .up:active:not(:disabled) { translate: 2px 2px; box-shadow: 2px 2px 0 var(--ink); }
+  .up:disabled { filter: saturate(.45) brightness(.8); cursor: default; }
+  .up svg { width: 38px; height: 38px; }
+  .up b { font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 13px; }
+  .up small { font-size: 12px; font-weight: 800; }
+  .up .price { align-self: stretch; margin-top: 4px; background: var(--ink); color: var(--yellow); font-family: Bungee, Rubik, sans-serif; font-size: 14px; padding: 5px 0 6px; }
+  #banner { position: fixed; left: 50%; top: 40%; translate: -50% -50%; rotate: -3deg; width: max-content; max-width: 90vw; font-family: Bungee, Rubik, sans-serif; text-align: center; font-size: 26px;
+            color: var(--yellow); background: var(--pink); border: 4px solid var(--ink); border-radius: 20px; padding: 14px 22px; box-shadow: 6px 6px 0 var(--ink);
+            pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: 3px 3px 0 var(--ink); }
+  #banner small { display: block; font-size: 17px; color: #fff; margin-top: 4px; }
+  #banner.show { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="money"><span class="coin"></span><span id="coins">0</span></div>
+  <div class="lvl"><span id="lvl">Fase 1</span><div class="bar"><i id="prog"></i></div></div>
+</div>
+<div id="panel">
+  <button class="up" id="bGota"><svg viewBox="0 0 44 44"><path d="M18 5 Q31 22 31 29 A13 13 0 0 1 5 29 Q5 22 18 5Z" fill="#fff" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"/><path d="M36 7v12M30 13h12" stroke="#160a2e" stroke-width="5" stroke-linecap="round"/></svg>
+    <b>+ Gota</b><small id="sGota"></small><span class="price" id="pGota"></span></button>
+  <button class="up" id="bForca"><svg viewBox="0 0 44 44"><path d="M22 3 Q38 22 38 28 A16 14 0 0 1 6 28 Q6 22 22 3Z" fill="#ff1f6b" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"/><path d="M14 30l8-9 8 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>Gota forte</b><small id="sForca"></small><span class="price" id="pForca"></span></button>
+  <button class="up" id="bBalde"><svg viewBox="0 0 44 44"><path d="M8 18a14 14 0 0 1 28 0" fill="none" stroke="#160a2e" stroke-width="3"/><path d="M5 18H39L34 41H10Z" fill="#ffe500" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"/></svg>
+    <b>Baldes</b><small id="sBalde"></small><span class="price" id="pBalde"></span></button>
+</div>
+<div id="banner"></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), cv = $("c"), ctx = cv.getContext("2d"), TAU = Math.PI * 2, INK = "#160a2e";
+const CORES = ["#ff1f6b", "#ffe500", "#7dff1a", "#ff8a00", "#b04dff", "#ff5ab4", "#ffffff", "#3dffc5"];
+const CEUS = [["#5a1fd1", "#1fa2ff"], ["#0f7a8a", "#35e0a1"], ["#a3195b", "#ff8a3d"], ["#23267a", "#b04dff"], ["#14532d", "#9be15d"]];
+
+const S = novoEstado();
+try {
+  const g = JSON.parse(localStorage.toro);
+  for (const k of Object.keys(S)) if (k !== "lv" && Number.isFinite(g[k])) S[k] = g[k];
+  if (Array.isArray(g.lv) && g.lv.length === N_GUARDAS && g.lv.every(Number.isFinite)) S.lv = g.lv;
+} catch (_) {}
+const salva = () => { try { localStorage.toro = JSON.stringify(S); } catch (_) {} };
+const jogo = new Jogo(S);
+
+function fmt(v) {
+  if (v < 10000) return Math.floor(v).toLocaleString("pt-BR");
+  const u = [[1e15, " qua"], [1e12, " tri"], [1e9, " bi"], [1e6, " mi"], [1e3, " mil"]].find(([n]) => v >= n);
+  return (v / u[0]).toLocaleString("pt-BR", { maximumFractionDigits: v / u[0] < 100 ? 1 : 0 }) + u[1];
+}
+
+// ---------- tela ----------
+let W, H, dpr, e, ox, oy, fundo = null;
+function medir() {
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const topo = $("home").getBoundingClientRect().bottom + 6, base = $("panel").getBoundingClientRect().top - 8;
+  e = Math.min(W / L, (base - topo) / A); ox = (W - L * e) / 2; oy = topo + (base - topo - A * e) / 2; fundo = null;
+}
+function pintaFundo() {
+  fundo = document.createElement("canvas"); fundo.width = cv.width; fundo.height = cv.height;
+  const g = fundo.getContext("2d"), [c1, c2] = CEUS[(S.fase - 1) % CEUS.length]; g.scale(dpr, dpr);
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const rnd = sorteio(S.fase * 31 + 7); g.strokeStyle = "rgba(255,255,255,.14)"; g.lineWidth = 3; g.lineCap = "round";
+  for (let i = 0; i < 60; i++) { const x = rnd() * W, y = rnd() * H; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 16); g.stroke(); }
+}
+function guarda(u, i) {
+  const r = R_GUARDA, c = CORES[(S.lv[i] - 1) % CORES.length], k = 1 - 0.12 * u.bate;
+  ctx.save(); ctx.translate(u.x, u.y); ctx.scale(2 - k, k);
+  ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 5); ctx.arc(1.3, 5, 1.3, Math.PI, 0, true); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0);
+  for (let j = 2; j >= 0; j--) ctx.quadraticCurveTo(-r + (j + 0.5) * r * 2 / 3, -1.9, -r + j * r * 2 / 3, 0); // barra ondulada
+  ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = INK; ctx.font = "900 3.7px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(S.lv[i], 0, -2.9);
+  ctx.restore();
+  const preco = custo.guarda(S, i), pode = S.moedas >= preco;
+  ctx.font = "800 2.9px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const t = (pode ? "▲ " : "") + fmt(preco), w = ctx.measureText(t).width + 2;
+  ctx.fillStyle = pode ? "#ffe500" : "rgba(22,10,46,.55)"; ctx.beginPath(); ctx.roundRect(u.x - w / 2, u.y + 7, w, 4, 1.4); ctx.fill();
+  ctx.fillStyle = pode ? INK : "#fff"; ctx.fillText(t, u.x, u.y + 9.1);
+}
+function balde(k) {
+  const w = L / N_BALDES, x = k * w, ouro = k === jogo.ouro, y = 112;
+  ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(x + 1, y); ctx.lineTo(x + w - 1, y); ctx.lineTo(x + w - 3.5, y + 16); ctx.lineTo(x + 3.5, y + 16); ctx.closePath();
+  ctx.fillStyle = ouro ? "#ffe500" : "#2f5bff"; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = ouro ? INK : "#fff"; ctx.font = "400 5.4px Bungee, Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("x" + (multBalde(S) * (ouro ? OURO : 1)).toLocaleString("pt-BR", { maximumFractionDigits: 1 }), x + w / 2, y + 8);
+  if (ouro) { // quanto falta para o dourado mudar de lugar
+    ctx.fillStyle = INK; ctx.fillRect(x + 4.5, y + 12.6, (w - 9) * (1 - jogo.noOuro / T_OURO), 1.4);
+  }
+}
+function nuvem() {
+  const x = S.nuvem, y = Y_NUVEM;
+  const bolas = [[-7.5, 1, 4.6], [-2.5, -2, 5.8], [4, -1, 5.2], [8.5, 1.4, 4]];
+  ctx.fillStyle = INK; for (const [a, b, r] of bolas) { ctx.beginPath(); ctx.arc(x + a, y + b, r + 1, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = "#fff"; for (const [a, b, r] of bolas) { ctx.beginPath(); ctx.arc(x + a, y + b, r, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x - 2.4, y, 0.9, 0, TAU); ctx.arc(x + 2.8, y, 0.9, 0, TAU); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x + 0.2, y + 1, 1.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+}
+let pops = [], dica = S.fase === 1 && S.enchido === 0;
+function desenha() {
+  if (!fundo) pintaFundo();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(fundo, 0, 0);
+  ctx.setTransform(e * dpr, 0, 0, e * dpr, ox * dpr, oy * dpr);
+  jogo.guardas.forEach(guarda);
+  ctx.strokeStyle = INK; ctx.lineWidth = 0.7;
+  for (const g of jogo.gotas) {
+    if (g.espera > 0) continue;
+    const a = Math.atan2(g.vy, g.vx) - Math.PI / 2, r = R_GOTA;
+    ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(a);
+    ctx.beginPath(); ctx.arc(0, 0, r, -0.25, Math.PI + 0.25); ctx.quadraticCurveTo(-r * 0.6, -r, 0, -r * 2.1); ctx.quadraticCurveTo(r * 0.6, -r, r * 0.97, -0.45); ctx.closePath();
+    ctx.fillStyle = "#00d9ff"; ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(g.x - 0.5, g.y - 0.3, 0.5, 0, TAU); ctx.fill();
+  }
+  for (let k = 0; k < N_BALDES; k++) balde(k);
+  nuvem();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "400 4.2px Bungee, Rubik, sans-serif"; ctx.lineWidth = 1.2; ctx.lineJoin = "round"; ctx.strokeStyle = INK;
+  for (const p of pops) {
+    ctx.globalAlpha = 1 - p.t / 0.9; const y = p.y - 9 * p.t;
+    ctx.strokeText(p.txt, p.x, y); ctx.fillStyle = p.cor; ctx.fillText(p.txt, p.x, y);
+  }
+  ctx.globalAlpha = 1;
+  if (dica) {
+    ctx.font = "400 5px Bungee, Rubik, sans-serif"; ctx.lineWidth = 1.6;
+    [["Arraste a nuvem", 20], ["e mire no balde dourado", 26], ["Toque no guarda-chuva para melhorar", 98]].forEach(([t, y], i) => {
+      if (i === 2) ctx.font = "400 3.9px Bungee, Rubik, sans-serif";
+      ctx.strokeText(t, 50, y); ctx.fillStyle = "#fff"; ctx.fillText(t, 50, y); });
+  }
+}
+
+// ---------- painel ----------
+const por = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
+function painel() {
+  por("coins", fmt(S.moedas)); por("lvl", "Fase " + S.fase); $("prog").style.width = Math.min(100, 100 * S.enchido / meta(S.fase)) + "%";
+  const cheio = S.gotas >= MAX_GOTAS;
+  por("sGota", S.gotas + " gotas"); por("pGota", cheio ? "Máx." : fmt(custo.gota(S))); $("bGota").disabled = cheio || S.moedas < custo.gota(S);
+  por("sForca", "vale x" + fmt(Math.max(1, Math.round(forca(S) * 10) / 10)).replace(/^1$/, forca(S) > 1 ? "1,5" : "1")); por("pForca", fmt(custo.forca(S))); $("bForca").disabled = S.moedas < custo.forca(S);
+  por("sBalde", "pagam x" + multBalde(S).toLocaleString("pt-BR")); por("pBalde", fmt(custo.balde(S))); $("bBalde").disabled = S.moedas < custo.balde(S);
+}
+for (const [id, tipo] of [["bGota", "gota"], ["bForca", "forca"], ["bBalde", "balde"]]) $(id).onclick = () => { if (jogo.compra(tipo)) { salva(); painel(); } };
+$("home").onclick = () => { salva(); location.href = "../"; };
+
+// ---------- toque: arrastar move a nuvem; toque curto num guarda-chuva melhora ele ----------
+let dedo = null;
+const mundo = ev => ({ x: (ev.clientX - ox) / e, y: (ev.clientY - oy) / e });
+const leva = x => { S.nuvem = Math.max(8, Math.min(L - 8, x)); };
+cv.addEventListener("pointerdown", ev => {
+  if (dedo) return;
+  const p = mundo(ev); dedo = { id: ev.pointerId, x: p.x, de: S.nuvem, moveu: false }; try { cv.setPointerCapture(ev.pointerId); } catch (_) {}
+});
+cv.addEventListener("pointermove", ev => {
+  if (!dedo || ev.pointerId !== dedo.id) return;
+  const dx = mundo(ev).x - dedo.x; if (Math.abs(dx) > 2.5) dedo.moveu = true;
+  if (dedo.moveu) { leva(dedo.de + dx); dica = false; }
+});
+cv.addEventListener("pointerup", ev => {
+  if (!dedo || ev.pointerId !== dedo.id) return;
+  const moveu = dedo.moveu; dedo = null; if (moveu) return salva();
+  const p = mundo(ev); let i = -1, perto = 9;
+  jogo.guardas.forEach((u, k) => { const d = Math.hypot(p.x - u.x, p.y - (u.y + 2)); if (d < perto) { perto = d; i = k; } });
+  if (i < 0) { if (p.y < 22) leva(p.x); return; }
+  const u = jogo.guardas[i], c = custo.guarda(S, i);
+  if (jogo.compra("guarda", i)) { u.bate = 1; pops.push({ x: u.x, y: u.y - 7, txt: "Nível " + S.lv[i], cor: "#7dff1a", t: 0 }); dica = false; salva(); }
+  else pops.push({ x: u.x, y: u.y - 7, txt: "Falta " + fmt(Math.ceil(c - S.moedas)), cor: "#fff", t: 0 });
+});
+cv.addEventListener("pointercancel", () => { dedo = null; });
+
+// ---------- laço ----------
+let antes = performance.now(), guardaT = 0, festa = 0;
+function quadro(t) {
+  const dt = Math.min(0.05, (t - antes) / 1000); antes = t;
+  if (festa > 0) { if ((festa -= dt) <= 0) $("banner").classList.remove("show"); }
+  else {
+    jogo.passo(dt);
+    for (const ev of jogo.eventos) if (pops.length < 24) pops.push({ x: Math.max(9, Math.min(91, ev.x)), y: 108, txt: "+" + fmt(ev.ganho), cor: ev.ouro ? "#ffe500" : "#fff", t: 0 });
+    jogo.eventos.length = 0;
+    if (jogo.cheio()) {
+      const feita = S.fase, bonus = jogo.proximaFase(); fundo = null; festa = 1.8; salva();
+      $("banner").innerHTML = `Fase ${feita} completa!<small>+ ${fmt(bonus)} moedas</small>`; $("banner").classList.add("show");
+    }
+  }
+  for (const p of pops) p.t += dt;
+  pops = pops.filter(p => p.t < 0.9);
+  desenha(); painel();
+  if ((guardaT += dt) > 3) { guardaT = 0; salva(); }
+  requestAnimationFrame(quadro);
+}
+addEventListener("resize", medir);
+document.addEventListener("visibilitychange", () => { if (document.hidden) salva(); });
+painel(); medir(); requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
