@@ -25,18 +25,19 @@
   .lvl { font-family: Bungee, Rubik, sans-serif; font-size: 15px; background: var(--ink); color: var(--lime); padding: 6px 12px; border-radius: 10px; transform: rotate(2deg); text-align: center; }
   .bar { height: 8px; width: 86px; margin-top: 4px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--cyan); }
-  #panel { position: fixed; left: 50%; width: min(100%, 560px); translate: -50% 0; bottom: 0; padding: 0 10px calc(env(safe-area-inset-bottom) + 12px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  #panel { position: fixed; left: 50%; width: min(100%, 560px); translate: -50% 0; bottom: 0; padding: 0 10px calc(env(safe-area-inset-bottom) + 12px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .up { font: inherit; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; padding: 6px 4px 0; box-shadow: 4px 4px 0 var(--ink);
         display: flex; flex-direction: column; align-items: center; gap: 1px; overflow: hidden; cursor: pointer; }
   .up:nth-child(1) { background: var(--cyan); transform: rotate(-2deg); }
-  .up:nth-child(2) { background: var(--lime); transform: rotate(1deg); }
-  .up:nth-child(3) { background: var(--orange); transform: rotate(-1deg); }
+  .up:nth-child(2) { background: #ff5ab4; transform: rotate(1deg); }
+  .up:nth-child(3) { background: var(--lime); transform: rotate(-1deg); }
+  .up:nth-child(4) { background: var(--orange); transform: rotate(1deg); }
   .up:active:not(:disabled) { translate: 2px 2px; box-shadow: 2px 2px 0 var(--ink); }
   .up:disabled { filter: saturate(.45) brightness(.8); cursor: default; }
   .up svg { width: 38px; height: 38px; }
-  .up b { font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 13px; }
-  .up small { font-size: 12px; font-weight: 800; }
-  .up .price { align-self: stretch; margin-top: 4px; background: var(--ink); color: var(--yellow); font-family: Bungee, Rubik, sans-serif; font-size: 14px; padding: 5px 0 6px; }
+  .up b { font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: clamp(10px, 3.2vw, 13px); white-space: nowrap; }
+  .up small { font-size: clamp(10.5px, 3vw, 12px); font-weight: 800; white-space: nowrap; }
+  .up .price { align-self: stretch; margin-top: 4px; background: var(--ink); color: var(--yellow); font-family: Bungee, Rubik, sans-serif; font-size: clamp(11px, 3.3vw, 14px); padding: 5px 0 6px; white-space: nowrap; }
   #banner { position: fixed; left: 50%; top: 40%; translate: -50% -50%; rotate: -3deg; width: max-content; max-width: 90vw; font-family: Bungee, Rubik, sans-serif; text-align: center; font-size: 26px;
             color: var(--yellow); background: var(--pink); border: 4px solid var(--ink); border-radius: 20px; padding: 14px 22px; box-shadow: 6px 6px 0 var(--ink);
             pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: 3px 3px 0 var(--ink); }
@@ -54,8 +55,10 @@
 <div id="panel">
   <button class="up" id="bGota"><svg viewBox="0 0 44 44"><path d="M18 5 Q31 22 31 29 A13 13 0 0 1 5 29 Q5 22 18 5Z" fill="#fff" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"/><path d="M36 7v12M30 13h12" stroke="#160a2e" stroke-width="5" stroke-linecap="round"/></svg>
     <b>+ Gota</b><small id="sGota"></small><span class="price" id="pGota"></span></button>
+  <button class="up" id="bJuntar"><svg viewBox="0 0 44 44"><g stroke="#160a2e" stroke-width="3" stroke-linejoin="round"><path d="M10 3Q16 11 16 14A6 6 0 0 1 4 14Q4 11 10 3Z M34 3Q40 11 40 14A6 6 0 0 1 28 14Q28 11 34 3Z" fill="#fff"/><path d="M22 14Q33 28 33 32A11 10 0 0 1 11 32Q11 28 22 14Z" fill="#7dff1a"/></g></svg>
+    <b>Juntar</b><small id="sJuntar"></small><span class="price" id="pJuntar"></span></button>
   <button class="up" id="bForca"><svg viewBox="0 0 44 44"><path d="M22 3 Q38 22 38 28 A16 14 0 0 1 6 28 Q6 22 22 3Z" fill="#ff1f6b" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"/><path d="M14 30l8-9 8 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <b>Gota forte</b><small id="sForca"></small><span class="price" id="pForca"></span></button>
+    <b>Força</b><small id="sForca"></small><span class="price" id="pForca"></span></button>
   <button class="up" id="bBalde"><svg viewBox="0 0 44 44"><path d="M8 18a14 14 0 0 1 28 0" fill="none" stroke="#160a2e" stroke-width="3"/><path d="M5 18H39L34 41H10Z" fill="#ffe500" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"/></svg>
     <b>Baldes</b><small id="sBalde"></small><span class="price" id="pBalde"></span></button>
 </div>
@@ -65,14 +68,12 @@
 "use strict";
 const $ = id => document.getElementById(id), cv = $("c"), ctx = cv.getContext("2d"), TAU = Math.PI * 2, INK = "#160a2e";
 const CORES = ["#ff1f6b", "#ffe500", "#7dff1a", "#ff8a00", "#b04dff", "#ff5ab4", "#ffffff", "#3dffc5"];
+const COR_GOTA = ["#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff5ab4", "#b98aff", "#ffffff", "#ff4d4d"];
 const CEUS = [["#5a1fd1", "#1fa2ff"], ["#0f7a8a", "#35e0a1"], ["#a3195b", "#ff8a3d"], ["#23267a", "#b04dff"], ["#14532d", "#9be15d"]];
 
-const S = novoEstado();
-try {
-  const g = JSON.parse(localStorage.toro);
-  for (const k of Object.keys(S)) if (k !== "lv" && Number.isFinite(g[k])) S[k] = g[k];
-  if (Array.isArray(g.lv) && g.lv.length === N_GUARDAS && g.lv.every(Number.isFinite)) S.lv = g.lv;
-} catch (_) {}
+let salvo = null;
+try { salvo = JSON.parse(localStorage.toro); } catch (_) {}
+const S = lerSalvo(salvo);
 const salva = () => { try { localStorage.toro = JSON.stringify(S); } catch (_) {} };
 const jogo = new Jogo(S);
 
@@ -140,10 +141,14 @@ function desenha() {
   ctx.strokeStyle = INK; ctx.lineWidth = 0.7;
   for (const g of jogo.gotas) {
     if (g.espera > 0) continue;
-    const a = Math.atan2(g.vy, g.vx) - Math.PI / 2, r = R_GOTA;
+    const a = Math.atan2(g.vy, g.vx) - Math.PI / 2, r = g.r;
     ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(a);
     ctx.beginPath(); ctx.arc(0, 0, r, -0.25, Math.PI + 0.25); ctx.quadraticCurveTo(-r * 0.6, -r, 0, -r * 2.1); ctx.quadraticCurveTo(r * 0.6, -r, r * 0.97, -0.45); ctx.closePath();
-    ctx.fillStyle = "#00d9ff"; ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = COR_GOTA[(g.n - 1) % COR_GOTA.length]; ctx.fill(); ctx.stroke(); ctx.restore();
+    if (g.n > 1) {
+      ctx.fillStyle = INK; ctx.font = `900 ${r * 1.35}px Rubik, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(g.n, g.x, g.y + 0.1);
+      continue;
+    }
     ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(g.x - 0.5, g.y - 0.3, 0.5, 0, TAU); ctx.fill();
   }
   for (let k = 0; k < N_BALDES; k++) balde(k);
@@ -166,12 +171,13 @@ function desenha() {
 const por = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
 function painel() {
   por("coins", fmt(S.moedas)); por("lvl", "Fase " + S.fase); $("prog").style.width = Math.min(100, 100 * S.enchido / meta(S.fase)) + "%";
-  const cheio = S.gotas >= MAX_GOTAS;
-  por("sGota", S.gotas + " gotas"); por("pGota", cheio ? "Máx." : fmt(custo.gota(S))); $("bGota").disabled = cheio || S.moedas < custo.gota(S);
+  const cheio = S.gotas.length >= MAX_GOTAS, par = parDeGotas(S);
+  por("sGota", S.gotas.length + " de " + MAX_GOTAS); por("pGota", cheio ? "Máx." : fmt(custo.gota(S))); $("bGota").disabled = cheio || S.moedas < custo.gota(S);
+  por("sJuntar", par ? `2 nv ${par} → ${par + 1}` : "falta par"); por("pJuntar", fmt(custo.juntar(S))); $("bJuntar").disabled = !par || S.moedas < custo.juntar(S);
   por("sForca", "vale x" + fmt(Math.max(1, Math.round(forca(S) * 10) / 10)).replace(/^1$/, forca(S) > 1 ? "1,5" : "1")); por("pForca", fmt(custo.forca(S))); $("bForca").disabled = S.moedas < custo.forca(S);
   por("sBalde", "pagam x" + multBalde(S).toLocaleString("pt-BR")); por("pBalde", fmt(custo.balde(S))); $("bBalde").disabled = S.moedas < custo.balde(S);
 }
-for (const [id, tipo] of [["bGota", "gota"], ["bForca", "forca"], ["bBalde", "balde"]]) $(id).onclick = () => { if (jogo.compra(tipo)) { salva(); painel(); } };
+for (const [id, tipo] of [["bGota", "gota"], ["bJuntar", "juntar"], ["bForca", "forca"], ["bBalde", "balde"]]) $(id).onclick = () => { if (jogo.compra(tipo)) { salva(); painel(); } };
 $("home").onclick = () => { salva(); location.href = "../"; };
 
 // ---------- toque: arrastar move a nuvem; toque curto num guarda-chuva melhora ele ----------

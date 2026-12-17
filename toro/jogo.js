@@ -4,17 +4,32 @@ const L = 100, A = 130, R_GOTA = 1.8, R_GUARDA = 5.4, Y_NUVEM = 9, Y_BALDE = 113
 const GRAV = 95, VMAX = 85, QUIQUE = 0.45, OURO = 4, T_OURO = 15, MAX_GOTAS = 30;
 const LINHAS = [4, 3, 4, 3, 4], N_GUARDAS = 18;
 
-const novoEstado = () => ({ moedas: 0, fase: 1, gotas: 2, forca: 0, balde: 0, lv: Array(N_GUARDAS).fill(1), enchido: 0, nuvem: 50 });
+const novoEstado = () => ({ moedas: 0, fase: 1, gotas: [1, 1], compradas: 0, juntadas: 0, forca: 0, balde: 0, lv: Array(N_GUARDAS).fill(1), enchido: 0, nuvem: 50 });
 
 const custo = {
-  gota: S => Math.round(25 * 1.42 ** (S.gotas - 2)),
+  gota: S => Math.round(25 * 1.42 ** S.compradas),
+  juntar: S => Math.round(60 * 1.5 ** S.juntadas),
   forca: S => Math.round(80 * 2.05 ** S.forca),
   balde: S => Math.round(120 * 1.8 ** S.balde),
   guarda: (S, i) => Math.round(8 * 1.65 ** (S.lv[i] - 1)),
 };
 const forca = S => 1.5 ** S.forca;
+const valeGota = n => 3 ** (n - 1); // duas iguais (2x) viram uma que vale 3x: juntar sempre compensa
+const raioGota = n => R_GOTA * Math.min(1.6, 1 + 0.12 * (n - 1));
+/** Menor nível com duas gotas iguais; 0 se não houver par. */
+const parDeGotas = S => { const vistos = new Set(); let menor = 0; for (const n of S.gotas) { if (vistos.has(n) && (!menor || n < menor)) menor = n; vistos.add(n); } return menor; };
+/** Progresso salvo, conferido. Antes de existir "juntar", gotas era só a quantidade. */
+function lerSalvo(g) {
+  const S = novoEstado();
+  if (!g || typeof g !== 'object') return S;
+  for (const k of Object.keys(S)) if (typeof S[k] === 'number' && Number.isFinite(g[k])) S[k] = g[k];
+  if (Array.isArray(g.lv) && g.lv.length === N_GUARDAS && g.lv.every(Number.isFinite)) S.lv = g.lv;
+  if (Array.isArray(g.gotas) && g.gotas.length && g.gotas.length <= MAX_GOTAS && g.gotas.every(n => Number.isInteger(n) && n > 0)) S.gotas = g.gotas;
+  else if (Number.isInteger(g.gotas) && g.gotas >= 2) { S.gotas = Array(Math.min(MAX_GOTAS, g.gotas)).fill(1); S.compradas = S.gotas.length - 2; }
+  return S;
+}
 const multBalde = S => 1 + 0.25 * S.balde;
-const meta = fase => Math.round(220 * 3.8 ** Math.min(fase - 1, 12) * 2.3 ** Math.max(0, fase - 13)); // depois da 13 as gotas já estão no máximo
+const meta = fase => Math.round(220 * 3.8 ** Math.min(fase - 1, 12) * 2.8 ** Math.max(0, fase - 13)); // depois da 13 as gotas já estão no máximo
 
 function sorteio(semente) { return () => ((semente = (semente * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); }
 
@@ -38,9 +53,9 @@ class Jogo {
   constructor(S, rnd = Math.random) {
     this.S = S; this.rnd = rnd; this.t = 0; this.ouro = 2; this.noOuro = 0; this.gotas = []; this.eventos = [];
     this.guardas = montar(S.fase);
-    for (let i = 0; i < S.gotas; i++) this.novaGota(i * 0.35);
+    S.gotas.forEach((n, i) => this.novaGota(n, i * 0.35));
   }
-  novaGota(espera = 0) { this.gotas.push({ espera, x: 0, y: 0, vx: 0, vy: 0, v: 0, vida: 0 }); this.solta(this.gotas.at(-1), espera); }
+  novaGota(n, espera = 0) { this.gotas.push({ n, r: raioGota(n), espera, x: 0, y: 0, vx: 0, vy: 0, v: 0, vida: 0 }); this.solta(this.gotas.at(-1), espera); }
   solta(g, espera) {
     Object.assign(g, { espera, x: this.S.nuvem + (this.rnd() - 0.5) * 9, y: Y_NUVEM + 4, vx: (this.rnd() - 0.5) * 8, vy: 5, v: 0, vida: 0 });
   }
@@ -61,10 +76,10 @@ class Jogo {
     const v = Math.hypot(g.vx, g.vy);
     if (v > VMAX) { g.vx *= VMAX / v; g.vy *= VMAX / v; }
     g.x += g.vx * h; g.y += g.vy * h;
-    if (g.x < R_GOTA) { g.x = R_GOTA; g.vx = Math.abs(g.vx) * QUIQUE; }
-    if (g.x > L - R_GOTA) { g.x = L - R_GOTA; g.vx = -Math.abs(g.vx) * QUIQUE; }
+    if (g.x < g.r) { g.x = g.r; g.vx = Math.abs(g.vx) * QUIQUE; }
+    if (g.x > L - g.r) { g.x = L - g.r; g.vx = -Math.abs(g.vx) * QUIQUE; }
     this.guardas.forEach((u, i) => {
-      const dx = g.x - u.x, dy = g.y - u.y, d = Math.hypot(dx, dy), soma = R_GOTA + R_GUARDA;
+      const dx = g.x - u.x, dy = g.y - u.y, d = Math.hypot(dx, dy), soma = g.r + R_GUARDA;
       if (d >= soma || dy > 1) return; // só a cúpula segura a gota; por baixo ela passa
       const nx = dx / (d || 1), ny = d ? dy / d : -1, vn = g.vx * nx + g.vy * ny;
       g.x = u.x + nx * soma; g.y = u.y + ny * soma;
@@ -72,7 +87,7 @@ class Jogo {
       g.vx -= (1 + QUIQUE) * vn * nx; g.vy -= (1 + QUIQUE) * vn * ny;
       g.vx += (this.rnd() - 0.5) * 10; // nunca para equilibrada no topo
       if (vn > -6) return; // escorregando não conta como batida
-      g.v += this.S.lv[i] * forca(this.S); u.bate = 1;
+      g.v += this.S.lv[i] * forca(this.S) * valeGota(g.n); u.bate = 1;
     });
     if (g.y > Y_BALDE + 3 || g.vida > 15) this.cai(g);
   }
@@ -84,10 +99,16 @@ class Jogo {
     this.solta(g, 0.25 + this.rnd() * 0.5);
   }
   compra(tipo, i) {
-    const S = this.S, c = custo[tipo](S, i);
-    if (S.moedas < c || (tipo === 'gota' && S.gotas >= MAX_GOTAS)) return false;
+    const S = this.S, c = custo[tipo](S, i), par = tipo === 'juntar' ? parDeGotas(S) : 0;
+    if (S.moedas < c || (tipo === 'gota' && S.gotas.length >= MAX_GOTAS) || (tipo === 'juntar' && !par)) return false;
     S.moedas -= c;
-    if (tipo === 'gota') { S.gotas++; this.novaGota(); } else if (tipo === 'guarda') S.lv[i]++; else S[tipo]++;
+    if (tipo === 'gota') { S.gotas.push(1); S.compradas++; this.novaGota(1); }
+    else if (tipo === 'juntar') {
+      S.juntadas++;
+      S.gotas.splice(S.gotas.indexOf(par), 1); S.gotas[S.gotas.indexOf(par)]++;
+      const [a, b] = this.gotas.filter(g => g.n === par); // a que sobra cresce no lugar e leva as moedas da outra
+      a.n++; a.r = raioGota(a.n); a.v += b.v; this.gotas.splice(this.gotas.indexOf(b), 1);
+    } else if (tipo === 'guarda') S.lv[i]++; else S[tipo]++;
     return true;
   }
   cheio() { return this.S.enchido >= meta(this.S.fase); }
@@ -98,4 +119,4 @@ class Jogo {
     return bonus;
   }
 }
-if (typeof module !== 'undefined') module.exports = { Jogo, novoEstado, custo, meta, montar, sorteio, MAX_GOTAS, N_GUARDAS, R_GUARDA, R_GOTA, L, N_BALDES, T_OURO };
+if (typeof module !== 'undefined') module.exports = { Jogo, novoEstado, lerSalvo, parDeGotas, custo, meta, montar, sorteio, MAX_GOTAS, N_GUARDAS, R_GUARDA, R_GOTA, L, N_BALDES, T_OURO };
