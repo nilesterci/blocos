@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5a1fd1">
+<title>Encaixa!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #5a1fd1;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  button { font-family: Bungee, Rubik, sans-serif; color: var(--ink); border: 3px solid var(--ink); }
+  button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink) !important; }
+  .top, .bot { position: fixed; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 12px; }
+  .top { top: calc(env(safe-area-inset-top) + 10px); }
+  .bot { bottom: calc(env(safe-area-inset-bottom) + 14px); }
+  .sm { width: 46px; height: 46px; border-radius: 14px; background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; padding: 0; }
+  #titulo { flex: 1; max-width: 420px; min-height: 46px; font-size: 19px; border-radius: 14px; background: var(--yellow); box-shadow: 3px 3px 0 var(--ink); padding: 4px 8px; }
+  .bot button { font-size: 17px; border-radius: 14px; padding: 10px 18px; box-shadow: 3px 3px 0 var(--ink); }
+  #dica { background: var(--lime); } #limpar { background: #fff; }
+  .over { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.72); padding: 16px; }
+  .over.show { display: flex; }
+  .card { width: min(100%, 360px); text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 20px; box-shadow: 7px 7px 0 var(--ink); rotate: -1deg; }
+  .card h1 { margin: 0 0 6px; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 36px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card p { margin: 0 0 14px; font-size: 18px; font-weight: 800; line-height: 1.3; }
+  .card button { display: flex; width: 100%; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 20px; border-radius: 16px; padding: 12px 16px; box-shadow: 4px 4px 0 var(--ink); }
+  .card small { font: 800 15px Rubik, system-ui, sans-serif; }
+  #niveis button:nth-child(1) { background: var(--lime); } #niveis button:nth-child(2) { background: var(--cyan); }
+  #niveis button:nth-child(3) { background: var(--yellow); } #niveis button:nth-child(4) { background: #ff8a00; }
+  #venceu { align-items: flex-end; background: none; pointer-events: none; padding-bottom: calc(env(safe-area-inset-bottom) + 18px); }
+  #venceu .card { pointer-events: auto; } #prox { background: var(--yellow); justify-content: center; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <button id="titulo" aria-label="Escolher nível"></button>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div class="bot"><button id="dica">💡 Dica</button><button id="limpar">Recomeçar</button></div>
+<div class="over" id="menu"><div class="card"><h1>Encaixa!</h1><p>Arraste as peças e encha o tabuleiro. Toque numa peça para girar.</p><div id="niveis"></div></div></div>
+<div class="over" id="venceu"><div class="card"><h1>Encaixou!</h1><button id="prox">Próxima</button></div></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const INK = "#160a2e", CORES = { cinza: "#7c8499", azul: "#2f5bff", vermelho: "#ff2d2d", amarelo: "#ffe500", branco: "#ffffff" };
+
+// ---------- estado ----------
+// fases: em que fase cada nível está. mesa: a partida aberta, para continuar de onde parou.
+let S = { nivel: -1, fases: NIVEIS.map(() => 1), mesa: null };
+try { const x = JSON.parse(localStorage.encaixa); if (x && x.fases && x.fases.length === NIVEIS.length) S = x; } catch (_) {}
+let presas = [], pecas = [], venceu = false, tVenceu = 0;
+// peça solta: { id, w, h, x, y } em casas (x < 0 = na bandeja); px, py, e = posição e tamanho da casa na tela; fixa = posta pela dica
+const naMesa = p => p.x >= 0;
+function salva() {
+  S.mesa = venceu ? null : pecas.map(p => [p.id, p.w, p.h, p.x, p.y, p.fixa ? 1 : 0]);
+  localStorage.encaixa = JSON.stringify(S);
+}
+function abre(mesa) {
+  const f = criaFase(S.nivel, S.fases[S.nivel]);
+  presas = f.presas; venceu = false;
+  pecas = f.soltas.map(p => ({ ...p, x: -1, y: -1 }));
+  if (mesa && mesa.length === pecas.length) for (const [id, w, h, x, y, fixa] of mesa) { const p = pecas.find(q => q.id === id); if (p) Object.assign(p, { w, h, x, y, fixa: !!fixa }); }
+  $("titulo").textContent = NIVEIS[S.nivel].nome + " · fase " + S.fases[S.nivel] + " ▾";
+  $("venceu").classList.remove("show"); $("menu").classList.remove("show");
+  document.querySelector(".bot").style.display = "";
+  arruma(); for (const p of pecas) Object.assign(p, alvo(p)); salva();
+}
+const outras = p => grade([...presas, ...pecas.filter(q => q !== p && naMesa(q))]);
+
+// ---------- tela ----------
+let W, H, cel, bx, by, band, vagas = new Map(), celB;
+function resize() {
+  const dpr = devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const topo = document.querySelector(".top").getBoundingClientRect().bottom + 22, pe = H - 84, deitado = W > H * 1.15;
+  const lado = deitado ? Math.min(pe - topo - 20, W * .5) : Math.min(W - 36, (pe - topo) * .6, 560);
+  cel = lado / N; by = topo + (deitado ? 6 : 0); bx = deitado ? W / 2 - lado - 10 : (W - lado) / 2;
+  band = deitado ? { x: W / 2 + 30, y: topo, w: Math.min(W / 2 - 50, lado), h: lado } : { x: Math.max(14, W / 2 - 290), y: topo + lado + 26, w: Math.min(W - 28, 580), h: pe - topo - lado - 34 };
+  if (pecas.length) { arruma(); for (const p of pecas) if (p !== mao) Object.assign(p, alvo(p)); }
+}
+// Bandeja em fileiras, com a maior casa que couber. Quem já está no tabuleiro guarda a vaga, para as outras não pularem de lugar.
+function arruma() {
+  for (celB = cel * .8; celB > 6; celB -= .5) {
+    const vao = celB * .7, filas = [[]]; let x = 0;
+    for (const p of pecas) {
+      if (x && x + p.w * celB > band.w) { filas.push([]); x = 0; }
+      filas[filas.length - 1].push(p); x += p.w * celB + vao;
+    }
+    const alt = filas.map(f => Math.max(...f.map(p => p.h)) * celB), total = alt.reduce((s, a) => s + a + vao, -vao);
+    if (total > band.h && celB > 6.5) continue;
+    let y = band.y + (band.h - total) / 2;
+    filas.forEach((f, i) => {
+      let fx = band.x + (band.w - f.reduce((s, p) => s + p.w * celB + vao, -vao)) / 2;
+      for (const p of f) { vagas.set(p.id, { px: fx, py: y + (alt[i] - p.h * celB) / 2 }); fx += p.w * celB + vao; }
+      y += alt[i] + vao;
+    });
+    return;
+  }
+}
+const alvo = p => naMesa(p) ? { px: bx + p.x * cel, py: by + p.y * cel, e: cel } : { ...vagas.get(p.id), e: celB };
+addEventListener("resize", resize);
+
+// ---------- dedo ----------
+let mao = null, pega = null, sombra = null;
+function pecaEm(x, y) {
+  let melhor = null, dist = 18; // folga: peça fina na bandeja continua fácil de pegar
+  for (const p of pecas) {
+    if (p.fixa) continue;
+    const w = p.w * p.e, h = p.h * p.e, d = Math.hypot(Math.max(p.px - x, 0, x - p.px - w), Math.max(p.py - y, 0, y - p.py - h));
+    if (d < (naMesa(p) ? 1 : dist)) { dist = d; melhor = p; }
+  }
+  return melhor;
+}
+// vaga livre mais perto de onde a peça está sendo segurada
+function encaixe(p) {
+  const fx = (p.px - bx) / cel, fy = (p.py - by) / cel, g = outras(p); let m = null, dist = 1.05;
+  for (let y = Math.floor(fy); y <= fy + 1; y++) for (let x = Math.floor(fx); x <= fx + 1; x++) {
+    const d = Math.hypot(x - fx, y - fy);
+    if (d < dist && cabe(g, x, y, p.w, p.h)) { dist = d; m = { x, y }; }
+  }
+  return m;
+}
+cv.addEventListener("pointerdown", e => {
+  unlockAudio();
+  if (mao || venceu) return;
+  const p = pecaEm(e.clientX, e.clientY); if (!p) return;
+  mao = p; cv.setPointerCapture(e.pointerId);
+  pega = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moveu: false, rx: Math.max(0, Math.min(1, (e.clientX - p.px) / (p.w * p.e))), ry: Math.max(0, Math.min(1, (e.clientY - p.py) / (p.h * p.e))), toque: e.pointerType !== "mouse" };
+});
+cv.addEventListener("pointermove", e => {
+  if (!mao || e.pointerId !== pega.id) return;
+  if (!pega.moveu && Math.hypot(e.clientX - pega.x0, e.clientY - pega.y0) < 9) return;
+  pega.moveu = true; mao.e = cel;
+  mao.px = e.clientX - pega.rx * mao.w * cel;
+  mao.py = e.clientY - pega.ry * mao.h * cel - (pega.toque ? 46 : 0); // um pouco acima do dedo, para ele não tampar
+  sombra = encaixe(mao);
+});
+function solta(e) {
+  if (!mao || e.pointerId !== pega.id) return;
+  const p = mao; mao = null;
+  if (!pega.moveu || e.type === "pointercancel") { if (e.type !== "pointercancel") gira(p); sombra = null; return; }
+  if (sombra) { Object.assign(p, sombra); beep(330 + 30 * p.id, .09); vibra(12); }
+  else { p.x = p.y = -1; beep(200, .08); }
+  sombra = null; confere(); salva();
+}
+cv.addEventListener("pointerup", solta); cv.addEventListener("pointercancel", solta);
+function gira(p) {
+  if (p.w === p.h) return;
+  const w = p.h, h = p.w;
+  if (naMesa(p)) { // gira no lugar; sem espaço, volta para a bandeja já girada
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2, g = outras(p); let m = null, dist = 1.2;
+    for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) { const d = Math.hypot(x + w / 2 - cx, y + h / 2 - cy); if (d < dist && cabe(g, x, y, w, h)) { dist = d; m = { x, y }; } }
+    Object.assign(p, m || { x: -1, y: -1 });
+  }
+  const cx = p.px + p.w * p.e / 2, cy = p.py + p.h * p.e / 2;
+  p.w = w; p.h = h; p.px = cx - w * p.e / 2; p.py = cy - h * p.e / 2; p.giro = 1;
+  arruma(); beep(520, .05); confere(); salva();
+}
+function confere() {
+  if (venceu || !pecas.every(naMesa)) return;
+  venceu = true; tVenceu = performance.now(); S.fases[S.nivel]++; salva();
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .18), 160 + i * 130)); vibra(40);
+  document.querySelector(".bot").style.display = "none";
+  confete = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: -Math.random() * H * .6, v: 90 + Math.random() * 120, r: Math.random() * 6, c: ["#ff1f6b", "#ffe500", "#00d9ff", "#7dff1a"][Math.random() * 4 | 0] }));
+  setTimeout(() => { if (venceu) $("venceu").classList.add("show"); }, 1100);
+}
+// Dica: põe uma peça certa e prende. Se o que está na mesa não tem saída, tira primeiro o mínimo que atrapalha.
+$("dica").onclick = () => {
+  unlockAudio(); if (venceu || mao) return;
+  const postas = pecas.filter(p => naMesa(p) && !p.fixa), fixas = pecas.filter(p => p.fixa);
+  let ficam = null, sol = null;
+  for (let tira = 0; tira <= postas.length && !sol; tira++) for (let m = 0; m < 1 << postas.length && !sol; m++) {
+    const f = postas.filter((_, i) => !(m >> i & 1));
+    if (postas.length - f.length !== tira) continue;
+    sol = umaSolucao([...presas, ...fixas, ...f], pecas.filter(p => !p.fixa && !f.includes(p)).map(p => p.id));
+    if (sol) ficam = f;
+  }
+  for (const p of postas) if (!ficam.includes(p)) p.x = p.y = -1;
+  const s = sol.sort((a, b) => b.w * b.h - a.w * a.h)[0], p = pecas.find(q => q.id === s.id);
+  Object.assign(p, s, { fixa: true }); arruma(); beep(660, .12); confere(); salva();
+};
+$("limpar").onclick = () => { if (mao) return; for (const p of pecas) if (!p.fixa) p.x = p.y = -1; beep(200, .08); salva(); };
+$("prox").onclick = () => abre();
+$("home").onclick = () => { location.href = "../"; };
+function menu() {
+  $("niveis").replaceChildren(...NIVEIS.map((n, i) => {
+    const b = document.createElement("button"), s = document.createElement("small");
+    b.textContent = n.nome; s.textContent = "fase " + S.fases[i]; b.append(s);
+    b.onclick = () => { unlockAudio(); if (i === S.nivel && pecas.length && !venceu) return $("menu").classList.remove("show"); S.nivel = i; abre(); };
+    return b;
+  }));
+  $("menu").classList.add("show");
+}
+$("titulo").onclick = menu;
+$("menu").onclick = e => { if (e.target === $("menu") && pecas.length) $("menu").classList.remove("show"); };
+
+// ---------- desenho ----------
+let confete = [], antes = 0;
+const caixa = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+function desenhaPeca(p, x, y, e, presa, alta) {
+  const f = e * .04, w = p.w * e - 2 * f, h = p.h * e - 2 * f, r = e * .16; x += f; y += f;
+  if (alta) { ctx.fillStyle = "rgba(22,10,46,.4)"; caixa(x + 7, y + 9, w, h, r); ctx.fill(); }
+  ctx.fillStyle = CORES[PECAS[p.id].cor]; caixa(x, y, w, h, r); ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = "rgba(22,10,46,.2)"; ctx.fillRect(x, y + h - e * .13, w, e * .13);
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(x, y, w, e * .1);
+  ctx.restore();
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, e * .07); caixa(x, y, w, h, r); ctx.stroke();
+  if (presa) { // pino: esta não sai do lugar
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, e * .13, 0, 7); ctx.fill();
+  }
+}
+function frame(t) {
+  const dt = Math.min(.05, (t - antes) / 1000); antes = t;
+  ctx.clearRect(0, 0, W, H);
+  if (pecas.length) {
+    const b = cel * .28;
+    ctx.fillStyle = "#0c0620"; caixa(bx - b + 5, by - b + 6, 8 * cel + 2 * b, 8 * cel + 2 * b, cel * .4); ctx.fill();
+    ctx.fillStyle = INK; caixa(bx - b, by - b, 8 * cel + 2 * b, 8 * cel + 2 * b, cel * .4); ctx.fill();
+    ctx.fillStyle = "#33215e"; for (let i = 0; i < 64; i++) { caixa(bx + i % 8 * cel + 2, by + (i >> 3) * cel + 2, cel - 4, cel - 4, cel * .14); ctx.fill(); }
+    for (const p of presas) desenhaPeca(p, bx + p.x * cel, by + p.y * cel, cel, true);
+    if (sombra) { ctx.fillStyle = CORES[PECAS[mao.id].cor]; ctx.globalAlpha = .45; caixa(bx + sombra.x * cel + 3, by + sombra.y * cel + 3, mao.w * cel - 6, mao.h * cel - 6, cel * .16); ctx.fill(); ctx.globalAlpha = 1; }
+    const k = 1 - Math.exp(-dt * 18);
+    for (const p of pecas) if (p !== mao || !pega.moveu) { const a = alvo(p); p.px += (a.px - p.px) * k; p.py += (a.py - p.py) * k; p.e += (a.e - p.e) * k; }
+    for (const p of [...pecas.filter(p => p !== mao), ...(mao ? [mao] : [])]) {
+      ctx.save();
+      const cx = p.px + p.w * p.e / 2, cy = p.py + p.h * p.e / 2;
+      if (p.giro) { p.giro = Math.max(0, p.giro - dt * 6); ctx.translate(cx, cy); ctx.rotate(-Math.PI / 2 * p.giro); ctx.translate(-cx, -cy); }
+      if (venceu) { const s = 1 + .07 * Math.max(0, Math.sin(Math.min(Math.PI, Math.max(0, (t - tVenceu) / 220 - (cx - bx) / cel * .25)))); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy); }
+      desenhaPeca(p, p.px, p.py, p.e, p.fixa, p === mao && pega.moveu);
+      ctx.restore();
+    }
+  }
+  if (venceu) for (const c of confete) { c.y += c.v * dt; ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r + c.y / 90); ctx.fillStyle = c.c; ctx.fillRect(-5, -3, 10, 6); ctx.restore(); }
+  requestAnimationFrame(frame);
+}
+
+// ---------- som e vibração: as mesmas chaves dos outros jogos ----------
+let audio, soundOn = localStorage.sound !== "off"; const vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function beep(f, d) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .08);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .1);
+}
+const vibra = ms => { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); };
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+
+drawSound(); resize();
+if (S.nivel >= 0) abre(S.mesa); else menu();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
