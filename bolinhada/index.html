@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0b2a">
+<title>Bolinhada!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #0b0b2a;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 8px) 12px 0; display: flex; align-items: center; gap: 12px; pointer-events: none; font-family: Bungee, Rubik, sans-serif; }
+  .sm { pointer-events: auto; width: 46px; height: 46px; border-radius: 14px; border: 3px solid #fff; background: var(--pink); font-size: 20px; flex: none; }
+  .info { flex: 1; min-width: 0; }
+  .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; white-space: nowrap; font-size: clamp(13px, 4vw, 17px); }
+  #lvl { color: var(--lime); } #tempo { color: var(--yellow); }
+  .bar { height: 9px; margin-top: 4px; border-radius: 5px; background: rgba(255,255,255,.2); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--cyan); }
+  #furos { flex: none; text-align: center; font-size: 11px; }
+  #furos div { display: flex; gap: 4px; margin-bottom: 3px; }
+  #furos i { width: 17px; height: 17px; border-radius: 50%; border: 3px solid #fff; background: var(--yellow); }
+  #furos i.foi { background: transparent; opacity: .4; }
+  .dica { position: fixed; left: 50%; top: 24%; translate: -50% 0; width: min(88vw, 420px); padding: 14px 16px; text-align: center; border-radius: 18px; border: 4px solid var(--ink); background: #fff; color: var(--ink);
+          font-weight: 800; font-size: 17px; line-height: 1.4; pointer-events: none; box-shadow: 6px 6px 0 var(--ink); }
+  .dica[hidden], #fim[hidden] { display: none; }
+  #fim { position: fixed; left: 50%; top: 45%; translate: -50% -50%; rotate: -2deg; width: min(88vw, 380px); font-family: Bungee, Rubik, sans-serif; text-align: center;
+         background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px; box-shadow: 7px 7px 0 var(--ink); }
+  #fim h2 { margin: 0; font-weight: 400; font-size: 26px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  #est { font: 900 54px/1.1 Rubik, sans-serif; color: var(--yellow); letter-spacing: 4px; text-shadow: 3px 3px 0 var(--ink); }
+  #est s { text-decoration: none; color: rgba(22,10,46,.45); text-shadow: none; }
+  #fim p { margin: 6px 0 14px; font: 800 16px/1.4 Rubik, sans-serif; }
+  #fim div.b { display: flex; gap: 10px; }
+  #fim button { flex: 1; font: 400 16px Bungee, Rubik, sans-serif; color: var(--ink); padding: 13px 4px; border: 3px solid var(--ink); border-radius: 15px; background: var(--cyan); box-shadow: 3px 3px 0 var(--ink); }
+  #fim #prox { background: var(--lime); }
+  #fim button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="info"><div class="linha"><span id="lvl"></span><span id="tempo"></span></div><div class="bar"><i id="prog"></i></div></div>
+  <div id="furos"><div><i></i><i></i><i></i></div>FUROS</div>
+</div>
+<div class="dica" id="dica" hidden></div>
+<div id="fim" hidden><h2>Tudo limpo!</h2><div id="est"></div><p id="res"></p><div class="b"><button id="denovo">De novo</button><button id="prox">Próxima</button></div></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), cv = $("c"), ctx = cv.getContext("2d"), FUNDO = "#0b0b2a";
+// Cor = batidas que faltam (1 = a mais clara). A 1ª paleta e as bolas seguem o vídeo.
+const PALETAS = [
+  ["#b98aff", "#22a6ff", "#2f62ff", "#2b35d8", "#201c9c", "#151063"],
+  ["#eaff5a", "#7dff1a", "#1fd06a", "#0f9a6a", "#0b6b5f", "#07444a"],
+  ["#ffd23d", "#ff8a00", "#ff4d4d", "#e01670", "#a3128a", "#5f0d78"],
+  ["#ffa6e6", "#ff5ab4", "#c43dff", "#7f30f2", "#4d21c2", "#2c1382"],
+];
+const BOLAS = ["#ffc21f", "#ff4b3a", "#35c96b", "#ffffff"];
+
+const S = { fase: 1, estrelas: [] };
+try { const x = JSON.parse(localStorage.bolinhada); if (x.fase >= 1 && Array.isArray(x.estrelas)) Object.assign(S, x); } catch (_) {}
+const salva = () => { try { localStorage.bolinhada = JSON.stringify(S); } catch (_) {} };
+let fase = S.fase, jogo, acabou;
+
+// ---------- tela: as peças ficam num desenho à parte e só a que mudou é refeita ----------
+let W, H, dpr, e, ox, oy, camada, cg, pecas, bolas;
+function figura(lado, pinta) { const c = document.createElement("canvas"); c.width = c.height = Math.ceil(lado); const g = c.getContext("2d"); g.translate(c.width / 2, c.height / 2); pinta(g); return c; }
+function hexagono(g, r) { g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(r * Math.sin(k * Math.PI / 3), -r * Math.cos(k * Math.PI / 3)); g.closePath(); }
+function medir() {
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const topo = $("home").getBoundingClientRect().bottom + 8, alt = H - topo - 6;
+  e = Math.min(W / L, alt / A); ox = (W - L * e) / 2; oy = topo + (alt - A * e) / 2;
+  const u = e * dpr, r = PW / Math.sqrt(3) * u, pal = PALETAS[(fase - 1) % PALETAS.length];
+  pecas = [FUNDO, ...pal].map((cor, n) => figura(r * 2 + 4, g => {
+    hexagono(g, r + 0.6); g.fillStyle = FUNDO; g.fill(); if (!n) return;
+    hexagono(g, r * 0.97); g.fillStyle = cor; g.fill();
+    hexagono(g, r * 0.68); g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = r * 0.16; g.stroke();
+  }));
+  bolas = BOLAS.map(cor => figura(R * u * 2 + 4, g => {
+    g.beginPath(); g.arc(0, 0, R * u, 0, 7); g.fillStyle = cor; g.fill(); g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = R * u * 0.22; g.stroke();
+    g.beginPath(); g.arc(-R * u * 0.3, -R * u * 0.3, R * u * 0.26, 0, 7); g.fillStyle = "rgba(255,255,255,.8)"; g.fill();
+  }));
+  camada = document.createElement("canvas"); camada.width = Math.ceil(L * u); camada.height = Math.ceil(A * u); cg = camada.getContext("2d");
+  for (let i = 0; i < jogo.v.length; i++) if (jogo.v[i]) peca(i);
+}
+function peca(i) { const f = pecas[jogo.v[i]], u = e * dpr; cg.drawImage(f, px(i) * u - f.width / 2, py(i) * u - f.height / 2); }
+function desenha() {
+  for (const i of jogo.mudou) peca(i); jogo.mudou.length = 0;
+  const u = e * dpr; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = FUNDO; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.translate(ox * dpr, oy * dpr); ctx.drawImage(camada, 0, 0);
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = dpr; ctx.strokeRect(0, 0, camada.width, camada.height);
+  if (jogo.ima) { ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.arc(jogo.ima.x * u, jogo.ima.y * u, R_IMA * u, 0, 7); ctx.fill(); ctx.lineWidth = 2 * dpr; ctx.stroke(); }
+  const m = bolas[0].width / 2;
+  for (let k = 0; k < jogo.n; k++) ctx.drawImage(bolas[jogo.cor[k]], jogo.x[k] * u - m, jogo.y[k] * u - m);
+}
+
+// ---------- partida ----------
+const por = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
+const seg = t => t.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
+function painel() {
+  por("lvl", "Fase " + fase); por("tempo", seg(jogo.t) + " / ★★★ " + tempoMeta(fase) + " s"); $("prog").style.width = 100 * (1 - jogo.resta / jogo.total) + "%";
+  [...document.querySelectorAll("#furos i")].forEach((x, k) => x.classList.toggle("foi", k >= jogo.furos));
+}
+function dica() {
+  const t = fase > 2 || acabou ? "" : !jogo.n ? (fase === 1 ? "Toque para abrir um furo e soltar uma bolinha. Cada peça quebrada vira mais uma!" : "Peça escura aguenta mais batidas. Escolha bem onde furar!")
+    : fase === 1 && jogo.t < 4 && !usouIma ? "Você tem 3 furos. Segure o dedo na tela para puxar as bolinhas." : "";
+  $("dica").hidden = !t; por("dica", t);
+}
+let usouIma = false;
+function comeca(f) { fase = f; jogo = new Jogo(f); acabou = false; usouIma = false; dedo = null; $("fim").hidden = true; medir(); painel(); dica(); }
+function termina() {
+  acabou = true; jogo.ima = null; dedo = null; const n = estrelas(jogo.t, tempoMeta(fase)), antes = S.estrelas[fase - 1] || 0;
+  S.estrelas[fase - 1] = Math.max(antes, n); S.fase = Math.max(S.fase, fase + 1); salva();
+  $("est").innerHTML = "★".repeat(n) + "<s>" + "★".repeat(3 - n) + "</s>";
+  $("res").textContent = `Fase ${fase} em ${seg(jogo.t)}. ` + (n < 3 ? `Para 3 estrelas: até ${tempoMeta(fase)} s.` : "Muito rápido!");
+  setTimeout(() => { if (acabou) $("fim").hidden = false; }, 700); dica();
+}
+$("denovo").onclick = () => comeca(fase);
+$("prox").onclick = () => comeca(fase + 1);
+$("home").onclick = () => { location.href = "../"; };
+
+// ---------- toque: curto abre furo; segurar ou arrastar puxa as bolas ----------
+let dedo = null;
+const mundo = ev => ({ x: (ev.clientX - ox) / e, y: (ev.clientY - oy) / e });
+const puxa = () => { if (dedo && jogo.n && !acabou) { dedo.ima = usouIma = true; jogo.ima = dedo.p; dica(); } };
+cv.addEventListener("pointerdown", ev => {
+  if (dedo || acabou) return;
+  const d = dedo = { id: ev.pointerId, de: mundo(ev), p: mundo(ev), ima: false }; try { cv.setPointerCapture(ev.pointerId); } catch (_) {}
+  setTimeout(() => { if (dedo === d) puxa(); }, 200);
+});
+cv.addEventListener("pointermove", ev => {
+  if (!dedo || ev.pointerId !== dedo.id) return;
+  dedo.p = mundo(ev); if (dedo.ima) jogo.ima = dedo.p; else if (Math.hypot(dedo.p.x - dedo.de.x, dedo.p.y - dedo.de.y) > 4) puxa();
+});
+const solta = ev => {
+  if (!dedo || ev.pointerId !== dedo.id) return;
+  const d = dedo; dedo = null; jogo.ima = null;
+  if (!d.ima && !acabou && ev.type === "pointerup" && d.p.y > -2 && d.p.y < A + 2) { jogo.fura(d.p.x, d.p.y); dica(); }
+};
+cv.addEventListener("pointerup", solta); cv.addEventListener("pointercancel", solta);
+
+// ---------- laço: passo fixo, no máximo 3 por quadro (celular lento fica em câmera lenta, e o relógio também) ----------
+let antes = performance.now(), falta = 0;
+function quadro(t) {
+  falta = Math.min(3 * PASSO, falta + (t - antes) / 1000); antes = t;
+  while (falta >= PASSO) { jogo.passo(); falta -= PASSO; }
+  if (!jogo.resta && !acabou) termina();
+  desenha(); painel(); dica(); requestAnimationFrame(quadro);
+}
+addEventListener("resize", medir);
+comeca(fase); requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
