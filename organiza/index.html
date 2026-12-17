@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#7ee03a">
+<title>Organiza Tudo!</title>
+<link rel="stylesheet" href="../comum/kit.css">
+<style>
+  body { background: #7ee03a; transition: background .5s; --a: min(calc(84vw / var(--qa, 3)), 25vh, 190px); --p: min(calc(94vw / var(--qp, 3) - 12px), 17vh, 130px, 26vw); }
+  body.madeira #mesa .alvos { background: #e0a060; border: 6px solid var(--ink); border-radius: 30px; box-shadow: 6px 7px 0 var(--ink); padding: 18px 10px; }
+  #mesa { position: fixed; inset: calc(env(safe-area-inset-top) + 80px) 0 calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
+  .alvos { display: flex; justify-content: center; gap: 2.5vw; max-width: 98vw; }
+  .alvo { position: relative; width: var(--a); height: var(--a); flex: none; display: grid; place-items: center; border-radius: 28px; }
+  .alvo:not(.largo)[style*="background"] { border: 5px dashed var(--ink); }
+  .alvo.largo { width: var(--a); height: calc(var(--a) * .9); align-items: end; }
+  .alvo svg { width: 88%; height: 88%; display: block; pointer-events: none; } .alvo .cesta { height: auto; }
+  .alvo.perto { outline: 7px solid #fff; outline-offset: 4px; }
+  .alvo.fechado .bau path:first-child { fill: #ffb24a; }
+  .pecas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: calc(var(--qp) * (var(--p) + 12px)); }
+  .peca { width: var(--p); height: var(--p); border-radius: 26px; background: rgba(255,255,255,.75); border-width: 4px; display: grid; place-items: center; touch-action: none; transition: scale .15s; position: relative; }
+  .peca.bola, .alvo .peca { background: none; border: 0; box-shadow: none; }
+  .peca svg { width: 84%; height: 84%; pointer-events: none; display: block; }
+  .peca.sel { scale: 1.12; background: #ffe500; } .peca.bola.sel { background: none; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 8px #fff); }
+  .peca.voando { z-index: 7; scale: 1.15; transition: none; filter: drop-shadow(0 10px 0 rgba(22,10,46,.3)); }
+  .peca.fixa { position: fixed; z-index: 6; margin: 0; pointer-events: none; }
+  .e { font-size: calc(var(--p) * .62); line-height: 1; pointer-events: none; }
+  .alvo .e { font-size: calc(var(--a) * .58); }
+  .sombra { filter: brightness(0) opacity(.4); }
+  .brilho { position: fixed; font-style: normal; font-size: 30px; pointer-events: none; z-index: 8; }
+  .figurinha { position: fixed; left: 50%; top: 45%; z-index: 8; font-size: min(40vw, 30vh); line-height: 1; padding: 4vh; background: #fff; border: 7px solid var(--ink); border-radius: 30%; box-shadow: 8px 9px 0 var(--ink); pointer-events: none; }
+  .grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .grade button { aspect-ratio: 1; min-width: 0; border-width: 3px; border-radius: 16px; background: #ffdf52; font-size: min(10vw, 50px); line-height: 1; }
+  .grade .falta { background: #e4e0ee; box-shadow: none; color: transparent; text-shadow: 0 0 0 rgba(22,10,46,.3); }
+  #dedo { left: 0; top: 0; animation: none; margin: -10px 0 0 -10px; }
+  @media (max-height: 500px) { body { --a: min(calc(70vw / var(--qa, 3)), 30vh, 150px); --p: min(calc(80vw / var(--qp, 3) - 12px), 24vh, 110px); } #mesa { inset: 66px 12px 6px; } .pecas { max-width: 96vw; } .grade { grid-template-columns: repeat(8, 1fr); } }
+</style>
+</head>
+<body>
+<div id="mesa"></div>
+<div class="dedo" id="dedo">👆</div>
+<script src="../comum/kit.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

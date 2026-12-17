@@ -51,6 +51,7 @@
   #y { background: #d1408a; }
   #z { background: #c98a00; }
   #i { background: #0f8f86; }
+  #og { background: #3f8f1f; }
 </style>
 </head>
 <body>
@@ -203,6 +204,10 @@
   <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><rect x="30" y="40" width="340" height="320" rx="40" fill="#fff"/><path d="M80 120 C140 60 200 200 320 110" fill="none" stroke="#ff2d2d" stroke-width="34"/><path d="M80 120 C140 60 200 200 320 110" fill="none" stroke-width="0"/><path d="M90 250 C160 180 230 300 310 220" fill="none" stroke="#1f6bff" stroke-width="34"/><circle cx="110" cy="320" r="40" fill="#ffe500"/><circle cx="200" cy="320" r="40" fill="#22c24a"/><circle cx="290" cy="320" r="40" fill="#a855ff"/></svg>
   <div><b>Tinta Maluca</b><span id="iLvl"></span></div>
 </a>
+<a id="og" href="organiza/">
+  <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><rect x="30" y="40" width="340" height="150" rx="30" fill="#e0a060"/><path d="M110 70 L128 112 L172 114 L138 142 L150 184 L110 160 L70 184 L82 142 L48 114 L92 112Z" fill="rgba(22,10,46,.55)" stroke-width="8"/><circle cx="290" cy="115" r="50" fill="rgba(22,10,46,.55)" stroke-width="8"/><path d="M110 230 L130 276 L178 278 L141 308 L154 354 L110 328 L66 354 L79 308 L42 278 L90 276Z" fill="#ffe500"/><circle cx="290" cy="300" r="56" fill="#ff2d2d"/></svg>
+  <div><b>Organiza Tudo!</b><span id="ogLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -264,6 +269,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("zLvl").textContent = x && x.achou ? "Achou " + x.achou + " vezes" : "Onde ela se escondeu?"; }
 { let x = null; try { x = JSON.parse(localStorage.tinta); } catch (_) {}
   document.getElementById("iLvl").textContent = x && x.cores && x.cores.length ? "🎨 " + x.cores.length + " cores descobertas" : "Pinte e misture as cores"; }
+{ let x = null; try { x = JSON.parse(localStorage.organiza); } catch (_) {}
+  document.getElementById("ogLvl").textContent = x && x.figurinhas ? "📖 " + x.figurinhas + " de 24 figurinhas" : "Cada coisa no seu lugar"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
