@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2fd6c8">
+<title>Tinta Maluca</title>
+<link rel="stylesheet" href="../comum/kit.css">
+<style>
+  body { background: #2fd6c8; --pote: min(15vw, 11vh, 86px); --topo: calc(env(safe-area-inset-top) + 78px); }
+  #papel { position: fixed; top: var(--topo); left: 12px; right: calc(var(--pote) + 34px); bottom: calc(env(safe-area-inset-bottom) + var(--bandeja, 120px) + 4px);
+           background: #fff; border: 6px solid var(--ink); border-radius: 26px; box-shadow: 6px 7px 0 var(--ink); overflow: hidden; }
+  #folha, #linhas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #linhas { pointer-events: none; }
+  #ferramentas { position: fixed; right: 12px; top: var(--topo); bottom: calc(env(safe-area-inset-bottom) + var(--bandeja, 120px) + 4px); display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .ferr { width: min(calc(var(--pote) + 10px), calc((100vh - var(--topo) - var(--bandeja, 120px) - 62px) / 4)); font-size: 0; aspect-ratio: 1; border-radius: 22px; background: #fff; display: grid; place-items: center; transition: translate .15s; }
+  .ferr img { width: 70%; } .ferr::before { content: attr(data-i); font-size: min(calc(var(--pote) * .55), calc((100vh - var(--topo) - var(--bandeja, 120px)) / 9)); } .ferr:has(img)::before { content: none; } .ferr.sel { background: #ffe500; translate: -8px 0; }
+  #tintas { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: calc(env(safe-area-inset-bottom) + 8px); display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 14px 6px; justify-content: center; }
+  .tinta { flex: none; width: var(--pw, var(--pote)); height: calc(var(--pw, var(--pote)) * 1.2); border-radius: 18px 18px 26px 26px; background: #fff; position: relative; touch-action: none; transition: translate .15s; }
+  .tinta i { position: absolute; left: 10%; right: 10%; top: 10%; bottom: 14%; border-radius: 40% 40% 45% 45% / 30% 30% 50% 50%; background: var(--c); border: 3px solid var(--ink); pointer-events: none; }
+  .tinta.sel { translate: 0 -10px; box-shadow: 0 10px 0 var(--ink); }
+  .tinta.alvo { outline: 6px dashed var(--ink); outline-offset: 3px; }
+  #mancha { position: fixed; left: 0; top: 0; width: calc(var(--pote) * .9); height: calc(var(--pote) * .9); border-radius: 46% 54% 50% 50%; border: 4px solid var(--ink); display: none; pointer-events: none; z-index: 6; }
+  .pingo { position: fixed; width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--ink); pointer-events: none; z-index: 6; }
+  .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grade button { aspect-ratio: 1; min-width: 0; border-radius: 18px; background: #fff; padding: 8px; }
+  .grade svg { width: 100%; height: 100%; display: block; }
+  .grade img { width: 100%; border: 4px solid var(--ink); border-radius: 14px; display: block; }
+  .grade p { grid-column: 1 / -1; font-size: 60px; margin: 10px; }
+  #dedo { left: 40%; top: 40%; animation: rabisca 2s ease-in-out infinite; } @keyframes rabisca { 25% { transform: translate(40px, 30px); } 50% { transform: translate(-10px, 60px); } 75% { transform: translate(50px, 90px); } }
+  @media (max-height: 500px) { body { --pote: min(10vw, 15vh, 70px); --topo: 12px; } #papel { left: 84px; } .top { flex-direction: column; justify-content: flex-start; gap: 10px; right: auto; } .top div { flex-direction: column; } .grade { grid-template-columns: repeat(5, 1fr); } }
+</style>
+</head>
+<body>
+<div id="papel"><canvas id="folha"></canvas><canvas id="linhas"></canvas></div>
+<div id="ferramentas"></div>
+<div id="tintas"></div>
+<div id="mancha"></div>
+<div class="dedo" id="dedo">👆</div>
+<script src="../comum/kit.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

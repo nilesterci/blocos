@@ -50,6 +50,7 @@
   #x { background: #1f7fb8; }
   #y { background: #d1408a; }
   #z { background: #c98a00; }
+  #i { background: #0f8f86; }
 </style>
 </head>
 <body>
@@ -198,6 +199,10 @@
   <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><path d="M10 330 H390" /><path d="M40 320 L62 150 Q110 120 158 150 L180 320Z" fill="#a855ff"/><circle cx="110" cy="132" r="14" fill="#ffe500"/><path d="M220 196 L246 40 Q296 12 346 40 L372 196Z" fill="#2f9bff" transform="rotate(-12 296 120)"/><circle cx="292" cy="268" r="56" fill="#ffe500"/><circle cx="274" cy="262" r="8" fill="#160a2e" stroke="none"/><circle cx="310" cy="262" r="8" fill="#160a2e" stroke="none"/><path d="M272 290 Q292 304 312 290" fill="none" stroke-width="9"/></svg>
   <div><b>Cadê a Bolinha?</b><span id="zLvl"></span></div>
 </a>
+<a id="i" href="tinta/">
+  <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><rect x="30" y="40" width="340" height="320" rx="40" fill="#fff"/><path d="M80 120 C140 60 200 200 320 110" fill="none" stroke="#ff2d2d" stroke-width="34"/><path d="M80 120 C140 60 200 200 320 110" fill="none" stroke-width="0"/><path d="M90 250 C160 180 230 300 310 220" fill="none" stroke="#1f6bff" stroke-width="34"/><circle cx="110" cy="320" r="40" fill="#ffe500"/><circle cx="200" cy="320" r="40" fill="#22c24a"/><circle cx="290" cy="320" r="40" fill="#a855ff"/></svg>
+  <div><b>Tinta Maluca</b><span id="iLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -257,6 +262,8 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("yLvl").textContent = x && x.estrelas ? "⭐ " + x.estrelas + " estrelas" : "Toque para pular"; }
 { let x = null; try { x = JSON.parse(localStorage.bolinha); } catch (_) {}
   document.getElementById("zLvl").textContent = x && x.achou ? "Achou " + x.achou + " vezes" : "Onde ela se escondeu?"; }
+{ let x = null; try { x = JSON.parse(localStorage.tinta); } catch (_) {}
+  document.getElementById("iLvl").textContent = x && x.cores && x.cores.length ? "🎨 " + x.cores.length + " cores descobertas" : "Pinte e misture as cores"; }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
