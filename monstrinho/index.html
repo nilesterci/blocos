@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#86dcff">
+<title>Alimenta o Monstrinho</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --prato: min(27vw, 19vh, 160px); --m: min(84vw, 54vh, 560px); }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; font-family: Rubik, system-ui, sans-serif; color: var(--ink); }
+  body { background: var(--ceu, #86dcff); transition: background .5s; }
+  #chao { position: fixed; left: -20vw; right: -20vw; bottom: -12vh; height: 47vh; border-radius: 50% 50% 0 0 / 34% 34% 0 0; background: var(--chao, #ffd04a); border-top: 6px solid var(--ink); transition: background .5s; }
+  button { border: 4px solid var(--ink); box-shadow: 3px 4px 0 var(--ink); color: var(--ink); font-family: Bungee, Rubik, sans-serif; padding: 0; }
+  button:focus-visible { outline: 5px solid #fff; }
+  .top { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 12px; right: 14px; display: flex; justify-content: space-between; z-index: 3; }
+  .top div { display: flex; gap: 12px; }
+  .top button { width: 56px; height: 56px; border-radius: 18px; background: #fff; font-size: 26px; display: grid; place-items: center; }
+  #quem svg { width: 40px; height: 40px; }
+  #nuvem { position: fixed; top: calc(env(safe-area-inset-top) + 78px); left: 4vw; width: min(24vw, 18vh, 130px); }
+  #nuvem svg { display: block; width: 100%; }
+  #palco { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + var(--prato) + 5.5vh); width: var(--m); height: var(--m); margin-left: calc(var(--m) / -2); }
+  .monstro { width: 100%; height: 100%; overflow: visible; display: block; }
+  .monstro .sombra { fill: rgba(22,10,46,.22); }
+  .monstro .corpo, .monstro .respira { transform-box: view-box; transform-origin: 50% 95%; }
+  #palco .respira { animation: respira 2.6s ease-in-out infinite; } @keyframes respira { 50% { transform: scale(1.018, .982); } }
+  #palco .dorme .arco { transform: scale(1, -1); }
+  #palco .dorme .respira { animation: ronca 3.6s ease-in-out infinite; } @keyframes ronca { 50% { transform: scale(1.05, 1.03); } }
+  .monstro path, .monstro circle, .monstro ellipse { transition: fill .35s, stroke .35s; }
+  .monstro .braco { transition: transform .3s; } .monstro.bracos .braco.e { transform: rotate(105deg); } .monstro.bracos .braco.d { transform: rotate(-105deg); }
+  .monstro :is(.arco, .x, .estrela, .fogo, .gelo, .migalhas, .bigode, .coelho) { display: none; }
+  .monstro :is(.fogo, .gelo, .migalhas, .bigode, .coelho).show { display: block; }
+  .monstro:is([data-olho=feliz], [data-olho=aperta]) .aberto { display: none; }
+  .monstro[data-olho=feliz] .arco, .monstro[data-olho=aperta] .x, .monstro[data-olho=brilho] .estrela { display: block; }
+  .fx { position: absolute; font-style: normal; line-height: 1; pointer-events: none; z-index: 2; }
+  .fx.forma { width: 1em; height: 1em; border: 3px solid var(--ink); border-radius: 50%; } .fx.semente { height: 1.4em; border: 0; } .fx.gelinho { border-radius: 25%; } .fx.bolha { border-color: #fff; }
+  .pingo { position: fixed; width: 14px; height: 20px; border: 3px solid var(--ink); border-radius: 50% 50% 50% 50% / 65% 65% 40% 40%; pointer-events: none; }
+  #arco { position: absolute; left: -12%; top: -16%; width: 124%; opacity: 0; transition: opacity .4s; pointer-events: none; } #arco.show { opacity: 1; }
+  #pratos { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 2.5vh); display: flex; justify-content: center; gap: min(4.5vw, 34px); }
+  .prato { width: var(--prato); height: var(--prato); flex: none; border-radius: 50%; background: #fff; border-width: 5px; box-shadow: 0 7px 0 var(--ink); transition: translate .15s, background .15s; touch-action: none; }
+  .prato span { display: block; font-size: calc(var(--prato) * .58); line-height: 1; pointer-events: none; transition: opacity .2s; }
+  .prato.sel { translate: 0 -10px; background: #ffe500; box-shadow: 0 15px 0 -2px var(--ink); }
+  .ocupado .prato span { opacity: .45; } .prato.vazio span, .ocupado .prato.vazio span { opacity: 0; }
+  #mao, #dica { position: fixed; left: 0; top: 0; display: none; font-size: calc(var(--prato) * .68); line-height: 1; pointer-events: none; z-index: 5; filter: drop-shadow(0 6px 0 rgba(22,10,46,.3)); }
+  #dica b { position: absolute; left: 45%; top: 55%; font-size: .9em; font-weight: 400; }
+  .over { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(22,10,46,.6); }
+  .over.show { display: flex; }
+  .card { width: min(100%, 560px); max-height: 92vh; overflow: auto; touch-action: pan-y; background: #fff; border: 5px solid var(--ink); border-radius: 28px; padding: 22px; box-shadow: 7px 8px 0 var(--ink); text-align: center; }
+  .card .fecha { width: 72px; height: 72px; border-radius: 50%; font-size: 30px; background: #62dd2c; margin-top: 18px; }
+  #lista { display: flex; justify-content: center; gap: 12px; }
+  #lista button { flex: 1; min-width: 0; max-width: 165px; border-radius: 22px; background: #86dcff; padding: 26px 10px 10px; } #lista button:nth-child(2) { background: #ffdf52; } #lista button:nth-child(3) { background: #5fe6cf; }
+  #lista svg { height: auto; } #lista .preso svg { filter: brightness(0) opacity(.75); }
+  .bolas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding-top: 10px; } .bolas i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; } .bolas .sim { background: #ff1f6b; }
+  #figuras > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } #figuras > .surpresas { grid-template-columns: repeat(5, 1fr); margin-top: 16px; padding-top: 16px; border-top: 5px dotted var(--ink); }
+  #figuras button { aspect-ratio: 1; min-width: 0; border-radius: 20px; background: #ffdf52; font-size: min(9vw, 50px); line-height: 1; } #figuras .surpresas button { background: #ff9ecb; font-size: min(7vw, 42px); }
+  #figuras .falta { background: #e4e0ee; box-shadow: none; color: transparent; text-shadow: 0 0 0 rgba(22,10,46,.35); } #figuras .surpresas .falta { background: #f5e3ee; }
+  #adulto p { font-size: 17px; font-weight: 600; line-height: 1.35; margin: 0 0 16px; }
+  #sair { position: relative; overflow: hidden; width: 100%; padding: 16px; border-radius: 18px; background: #fff; font-size: 18px; } #sair b { position: relative; font-weight: 400; }
+  #sair::before { content: ""; position: absolute; inset: 0; background: #ff9ecb; transform: scaleX(0); transform-origin: left; } #sair.indo::before { transform: none; transition: transform 1s linear; }
+</style>
+</head>
+<body>
+<div id="chao"></div>
+<div id="nuvem"><svg viewBox="0 0 130 80"><path d="M30 70 C8 70 6 42 28 40 C28 16 62 8 72 28 C92 16 110 32 104 46 C126 50 122 70 104 70Z" fill="#fff" stroke="#160a2e" stroke-width="6" stroke-linejoin="round"/><circle cx="56" cy="48" r="4" fill="#160a2e"/><circle cx="82" cy="48" r="4" fill="#160a2e"/><path d="M62 56 Q69 62 76 56" fill="none" stroke="#160a2e" stroke-width="4" stroke-linecap="round"/></svg></div>
+<div class="top">
+  <div><button id="pausa" aria-label="Pausa, para o adulto">⏸️</button></div>
+  <div><button id="quem" aria-label="Trocar de monstrinho"></button><button id="achados" aria-label="Descobertas">📖</button><button id="som"></button></div>
+</div>
+<div id="palco"><svg id="arco" viewBox="0 0 500 250" fill="none" stroke-width="21"><path d="M40 250 A210 210 0 0 1 460 250" stroke="#ff2d2d"/><path d="M60 250 A190 190 0 0 1 440 250" stroke="#ffe500"/><path d="M80 250 A170 170 0 0 1 420 250" stroke="#62dd2c"/><path d="M100 250 A150 150 0 0 1 400 250" stroke="#2f9bff"/></svg></div>
+<div id="pratos"></div>
+<div id="mao"></div><div id="dica"><span></span><b>👆</b></div>
+<div class="over" id="monstros"><div class="card"><div id="lista"></div><button class="fecha" aria-label="Voltar ao jogo">▶</button></div></div>
+<div class="over" id="galeria"><div class="card"><div id="figuras"></div><button class="fecha" aria-label="Voltar ao jogo">▶</button></div></div>
+<div class="over" id="adulto"><div class="card"><p>Pausa. Arraste a comida até o monstrinho, ou toque nela e depois nele. Não tem como perder.</p><button id="sair"><b>Segure para sair</b></button><button class="fecha" aria-label="Voltar ao jogo">▶</button></div></div>
+<script src="desenho.js"></script>
+<script src="reacoes.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>
