@@ -297,7 +297,7 @@ document.getElementById("vtLvl").textContent = "Liga e vê as coisas voarem";
 try { const x = JSON.parse(localStorage.pixel || "null"); document.getElementById("pxLvl").textContent = x && x.feitos ? "🧱 " + x.feitos + " desenhos desmanchados" : "Tire os bloquinhos com bolinhas"; } catch (_) {}
 try { const x = JSON.parse(localStorage.geleca || "null"); document.getElementById("glBest").textContent = x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Mire, jogue e junte as gelecas"; } catch (_) {}
 try { const x = JSON.parse(localStorage.cobra || "null"); document.getElementById("cbLvl").textContent = x && x.fase > 1 ? "🐍 Fase " + x.fase : "Leve cada cobrinha ao seu buraco"; } catch (_) {}
-try { const x = JSON.parse(localStorage.numeros || "null"); document.getElementById("nuLvl").textContent = x && x.fase > 1 ? "🔢 Fase " + x.fase : "Toque os números em ordem"; } catch (_) {}
+try { const x = JSON.parse(localStorage.numeros || "null"); document.getElementById("nuLvl").textContent = x && x.fase > 1 ? "🔢 Fase " + x.fase : "Toque os números em ordem, até 100"; } catch (_) {}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });

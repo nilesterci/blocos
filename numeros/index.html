@@ -61,11 +61,11 @@ const corDo = n => CORES[Math.floor((n - 1) / 2) % CORES.length]; // de 2 em 2 m
 let S = { fase: 1, best: {} };
 try { Object.assign(S, JSON.parse(localStorage.numeros)); } catch (_) {}
 const salva = () => { localStorage.numeros = JSON.stringify(S); };
-let P = [], n = 0, prox = 1, t0 = 0, fim = 0, ultimo = 0, anim = new Map(), erro = null;
+let P = [], forma = "círculo", n = 0, prox = 1, t0 = 0, fim = 0, ultimo = 0, anim = new Map(), erro = null;
 
 function comeca() {
-  n = quantos(S.fase); P = monta(n); prox = 1; t0 = performance.now(); fim = 0; ultimo = t0; anim.clear(); erro = null;
-  $("over").classList.remove("show"); $("fase").textContent = `Fase ${S.fase} · 1 a ${n}`; hud();
+  n = quantos(S.fase); forma = formaDa(S.fase); P = monta(n, forma); prox = 1; t0 = performance.now(); fim = 0; ultimo = t0; anim.clear(); erro = null;
+  $("over").classList.remove("show"); $("fase").textContent = `Fase ${S.fase} · ${forma} · 1 a ${n}`; hud();
 }
 function hud() {
   $("ache").innerHTML = prox <= n ? `Ache o<b>${prox}</b>` : "Muito bem!";
@@ -76,7 +76,7 @@ const seg = ms => (ms / 1000).toFixed(1).replace(".", ",") + " s";
 // ---------- toque ----------
 cv.addEventListener("pointerdown", e => {
   unlockAudio(); if (!e.isPrimary || fim || $("over").classList.contains("show")) return;
-  const i = qual(P, (e.clientX - cx) / R, (e.clientY - cy) / R); if (i < 0) return;
+  const i = qual(P, (e.clientX - cx) / R, (e.clientY - cy) / R, forma); if (i < 0) return;
   const c = P[i];
   if (c.num === prox) {
     c.achou = true; anim.set(i, performance.now()); ultimo = performance.now();
@@ -110,8 +110,9 @@ addEventListener("resize", resize);
 function frame(t) {
   ctx.clearRect(0, 0, Wd, Hd);
   if (!fim) $("tempo").textContent = "⏱ " + seg(t - t0);
-  // sombra do círculo
-  ctx.beginPath(); ctx.arc(cx + 7, cy + 7, R + 3, 0, 7); ctx.fillStyle = INK; ctx.fill();
+  // sombra da forma
+  const contorno = (d = 0) => { ctx.beginPath(); FORMAS[forma].forEach(([x, y], k) => k ? ctx.lineTo(cx + d + x * R, cy + d + y * R) : ctx.moveTo(cx + d + x * R, cy + d + y * R)); ctx.closePath(); };
+  contorno(7); ctx.fillStyle = INK; ctx.fill(); ctx.lineWidth = 6; ctx.lineJoin = "round"; ctx.strokeStyle = INK; ctx.stroke();
   const dica = !fim && t - ultimo > 8000; // muito tempo sem achar: o próximo ganha contorno (fixo, sem piscar)
   P.forEach((c, i) => {
     let s = 1, dx = 0;
@@ -122,12 +123,12 @@ function frame(t) {
     ctx.fillStyle = c.achou ? corDo(c.num) : "#fff"; ctx.fill();
     ctx.lineJoin = "round"; ctx.lineWidth = s > 1 ? 4 : 2.5; ctx.strokeStyle = INK; ctx.stroke();
     if (dica && c.num === prox) { ctx.lineWidth = 6; ctx.strokeStyle = "#ff1f6b"; ctx.stroke(); }
-    const fs = Math.min(R * .2, Math.sqrt(c.area) * R * .42) * s;
+    const fs = Math.min(R * .2, Math.sqrt(c.area) * R * (c.num > 99 ? .34 : .42)) * s;
     ctx.font = `${fs}px Bungee, Rubik, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = c.achou && corDo(c.num) === "#b04dff" ? "#fff" : INK;
     ctx.fillText(c.num, cx + dx + m[0] * R, cy + m[1] * R + fs * .06);
   });
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+  contorno(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
   requestAnimationFrame(frame);
 }
 
