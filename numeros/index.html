@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Acha o Número!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; }
+  .linha { display: flex; align-items: center; gap: 10px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  #ache { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; font-size: 22px; line-height: 1.1; text-shadow: 3px 3px 0 var(--ink); }
+  #ache b { display: inline-block; min-width: 1.6em; font-size: 38px; font-weight: 400; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+            border-radius: 14px; padding: 0 8px; box-shadow: 3px 3px 0 var(--ink); text-shadow: none; margin-left: 6px; vertical-align: middle; }
+  .barra { margin: 12px 4px 0; height: 16px; border: 3px solid var(--ink); border-radius: 10px; background: #3d1d78; overflow: hidden; }
+  #enche { height: 100%; width: 0; background: var(--lime); transition: width .25s; }
+  #info { display: flex; justify-content: space-between; margin: 4px 6px 0; font-weight: 800; font-size: 15px; opacity: .9; }
+  #over { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.7); }
+  #over.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 28px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card .st { font-size: 40px; margin: 6px 0 0; letter-spacing: 4px; }
+  .card p { margin: 6px 0 16px; font-size: 20px; font-weight: 900; }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 20px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 18px; box-shadow: 4px 4px 0 var(--ink); margin: 4px; }
+  .card button.b2 { background: #fff; }
+  .card button:active, .sm:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <div class="linha">
+    <button class="sm" id="home" aria-label="Jogos">🎮</button>
+    <div id="ache"></div>
+    <button class="sm" id="sound" aria-label="Som">🔊</button>
+  </div>
+  <div class="barra"><div id="enche"></div></div>
+  <div id="info"><span id="fase"></span><span id="tempo"></span></div>
+</div>
+<div id="over"><div class="card"><h2>Achou todos!</h2><div class="st" id="st"></div><p id="final"></p>
+  <button class="b2" id="denovo">De novo</button><button id="prox">Próxima ▶</button></div></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const INK = "#160a2e", CORES = ["#ffe500", "#00d9ff", "#ff5ab4", "#7dff1a", "#ff8a00", "#b04dff"];
+const corDo = n => CORES[Math.floor((n - 1) / 2) % CORES.length]; // de 2 em 2 muda a cor
+
+let S = { fase: 1, best: {} };
+try { Object.assign(S, JSON.parse(localStorage.numeros)); } catch (_) {}
+const salva = () => { localStorage.numeros = JSON.stringify(S); };
+let P = [], n = 0, prox = 1, t0 = 0, fim = 0, ultimo = 0, anim = new Map(), erro = null;
+
+function comeca() {
+  n = quantos(S.fase); P = monta(n); prox = 1; t0 = performance.now(); fim = 0; ultimo = t0; anim.clear(); erro = null;
+  $("over").classList.remove("show"); $("fase").textContent = `Fase ${S.fase} · 1 a ${n}`; hud();
+}
+function hud() {
+  $("ache").innerHTML = prox <= n ? `Ache o<b>${prox}</b>` : "Muito bem!";
+  $("enche").style.width = (prox - 1) / n * 100 + "%";
+}
+const seg = ms => (ms / 1000).toFixed(1).replace(".", ",") + " s";
+
+// ---------- toque ----------
+cv.addEventListener("pointerdown", e => {
+  unlockAudio(); if (!e.isPrimary || fim || $("over").classList.contains("show")) return;
+  const i = qual(P, (e.clientX - cx) / R, (e.clientY - cy) / R); if (i < 0) return;
+  const c = P[i];
+  if (c.num === prox) {
+    c.achou = true; anim.set(i, performance.now()); ultimo = performance.now();
+    tom(400 * 2 ** (Math.min(prox, 30) / 30), 700 * 2 ** (Math.min(prox, 30) / 30), .08, .14); vibrate(15);
+    prox++; hud();
+    if (prox > n) termina();
+  } else if (!c.achou) { erro = { i, t: performance.now() }; tom(220, 180, .12, .1); }
+});
+function termina() {
+  fim = performance.now(); const s = (fim - t0) / 1000, k = String(S.fase), novo = !S.best[k] || s < S.best[k];
+  if (novo) S.best[k] = +s.toFixed(1);
+  salva();
+  setTimeout(() => {
+    $("st").textContent = "★".repeat(estrelas(s, n)) + "☆".repeat(3 - estrelas(s, n));
+    $("final").textContent = `${seg(s * 1000)}${novo ? " · recorde!" : " · recorde " + seg(S.best[k] * 1000)}`;
+    $("over").classList.add("show"); [523, 659, 784, 1047].forEach((f, q) => tom(f, f, .14, .15, q * .12));
+  }, 450);
+}
+$("prox").onclick = () => { S.fase++; salva(); comeca(); };
+$("denovo").onclick = comeca;
+
+// ---------- tela ----------
+let Wd, Hd, cx, cy, R;
+function resize() {
+  const dpr = devicePixelRatio || 1;
+  Wd = innerWidth; Hd = innerHeight; cv.width = Wd * dpr; cv.height = Hd * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const topo = document.querySelector(".top").getBoundingClientRect().bottom + 14;
+  R = Math.min(Wd - 24, Hd - topo - 24, 720) / 2; cx = Wd / 2; cy = topo + (Hd - topo) / 2;
+}
+addEventListener("resize", resize);
+function frame(t) {
+  ctx.clearRect(0, 0, Wd, Hd);
+  if (!fim) $("tempo").textContent = "⏱ " + seg(t - t0);
+  // sombra do círculo
+  ctx.beginPath(); ctx.arc(cx + 7, cy + 7, R + 3, 0, 7); ctx.fillStyle = INK; ctx.fill();
+  const dica = !fim && t - ultimo > 8000; // muito tempo sem achar: o próximo ganha contorno (fixo, sem piscar)
+  P.forEach((c, i) => {
+    let s = 1, dx = 0;
+    if (anim.has(i)) { const a = (t - anim.get(i)) / 250; if (a < 1) s = 1 + .12 * Math.sin(a * Math.PI); }
+    if (erro && erro.i === i) { const a = (t - erro.t) / 300; if (a < 1) dx = Math.sin(a * 30) * 4 * (1 - a); }
+    const m = c.meio, X = p => cx + dx + (m[0] + (p[0] - m[0]) * s) * R, Y = p => cy + (m[1] + (p[1] - m[1]) * s) * R;
+    ctx.beginPath(); c.poli.forEach((p, k) => k ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.closePath();
+    ctx.fillStyle = c.achou ? corDo(c.num) : "#fff"; ctx.fill();
+    ctx.lineJoin = "round"; ctx.lineWidth = s > 1 ? 4 : 2.5; ctx.strokeStyle = INK; ctx.stroke();
+    if (dica && c.num === prox) { ctx.lineWidth = 6; ctx.strokeStyle = "#ff1f6b"; ctx.stroke(); }
+    const fs = Math.min(R * .2, Math.sqrt(c.area) * R * .42) * s;
+    ctx.font = `${fs}px Bungee, Rubik, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = c.achou && corDo(c.num) === "#b04dff" ? "#fff" : INK;
+    ctx.fillText(c.num, cx + dx + m[0] * R, cy + m[1] * R + fs * .06);
+  });
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+  requestAnimationFrame(frame);
+}
+
+// ---------- som (suave, pode desligar) / vibração: mesmas chaves dos outros jogos ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+document.addEventListener("pointerup", unlockAudio, true);
+function tom(f1, f2, d, vol, quando = 0) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + quando;
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .12);
+}
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { location.href = "../"; };
+
+// ---------- começo ----------
+drawSound(); resize(); comeca(); requestAnimationFrame(frame);
+document.fonts && document.fonts.ready.then(resize);
+</script>
+</body>
+</html>

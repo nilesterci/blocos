@@ -226,6 +226,10 @@
   <svg class="pic" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="88" height="88" rx="14" fill="#3d1d78" stroke="#160a2e" stroke-width="5"/><circle cx="76" cy="24" r="9" fill="#ff1f6b" stroke="#160a2e" stroke-width="3"/><circle cx="76" cy="24" r="4" fill="#160a2e"/><path d="M24 80 V56 H50 V30" fill="none" stroke="#160a2e" stroke-width="15"/><path d="M24 80 V56 H50 V30" fill="none" stroke="#ff1f6b" stroke-width="10"/><circle cx="50" cy="30" r="9" fill="#ff1f6b" stroke="#160a2e" stroke-width="3"/><circle cx="46" cy="28" r="2.6" fill="#fff"/><circle cx="54" cy="28" r="2.6" fill="#fff"/><path d="M80 82 H66" fill="none" stroke="#160a2e" stroke-width="15"/><path d="M80 82 H66" fill="none" stroke="#ffe500" stroke-width="10"/><circle cx="66" cy="82" r="8" fill="#ffe500" stroke="#160a2e" stroke-width="3"/></svg>
   <div><b>Cobrinhas!</b><span id="cbLvl"></span></div>
 </a>
+<a id="nu" href="numeros/">
+  <svg class="pic" viewBox="0 0 100 100" stroke="#160a2e" stroke-width="3" stroke-linejoin="round"><circle cx="52" cy="52" r="44" fill="#160a2e"/><circle cx="48" cy="48" r="44" fill="#fff" stroke-width="5"/><path d="M48 4 V48 L86 30" fill="none"/><path d="M48 48 L12 70" fill="none"/><path d="M48 48 L60 91" fill="none"/><path d="M48 4 A44 44 0 0 1 86 30 L48 48 Z" fill="#ffe500"/><path d="M12 70 A44 44 0 0 0 60 91 L48 48 Z" fill="#00d9ff"/><g font-family="sans-serif" font-weight="900" font-size="16" fill="#160a2e" stroke="none" text-anchor="middle"><text x="64" y="33">1</text><text x="38" y="80">2</text><text x="28" y="40">7</text><text x="72" y="70">4</text></g></svg>
+  <div><b>Acha o Número!</b><span id="nuLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -293,6 +297,7 @@ document.getElementById("vtLvl").textContent = "Liga e vê as coisas voarem";
 try { const x = JSON.parse(localStorage.pixel || "null"); document.getElementById("pxLvl").textContent = x && x.feitos ? "🧱 " + x.feitos + " desenhos desmanchados" : "Tire os bloquinhos com bolinhas"; } catch (_) {}
 try { const x = JSON.parse(localStorage.geleca || "null"); document.getElementById("glBest").textContent = x && x.best ? "🏆 Recorde: " + nf.format(x.best) : "Mire, jogue e junte as gelecas"; } catch (_) {}
 try { const x = JSON.parse(localStorage.cobra || "null"); document.getElementById("cbLvl").textContent = x && x.fase > 1 ? "🐍 Fase " + x.fase : "Leve cada cobrinha ao seu buraco"; } catch (_) {}
+try { const x = JSON.parse(localStorage.numeros || "null"); document.getElementById("nuLvl").textContent = x && x.fase > 1 ? "🔢 Fase " + x.fase : "Toque os números em ordem"; } catch (_) {}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
