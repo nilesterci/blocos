@@ -53,6 +53,7 @@
   #i { background: #0f8f86; }
   #og { background: #3f8f1f; }
   #vt { background: #2f9bff; }
+  #px { background: #5b3fd9; }
 </style>
 </head>
 <body>
@@ -213,6 +214,10 @@
   <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><rect x="185" y="200" width="30" height="140" fill="#1c62b8"/><rect x="90" y="320" width="220" height="56" rx="20" fill="#ff3b3b"/><circle cx="200" cy="165" r="135" fill="#ffe500"/><path d="M200 165 C190 90 230 50 260 70 C280 100 240 140 200 165Z M200 165 C270 170 300 210 280 240 C250 260 220 220 200 165Z M200 165 C140 200 95 190 95 155 C105 120 150 130 200 165Z" fill="#2f9bff" stroke-width="10"/><circle cx="200" cy="165" r="135" fill="none" stroke-width="18"/><circle cx="200" cy="165" r="24" fill="#fff"/></svg>
   <div><b>Ventilador</b><span id="vtLvl"></span></div>
 </a>
+<a id="px" href="pixel/">
+  <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="10" stroke-linejoin="round"><rect x="40" y="30" width="320" height="230" rx="24" fill="#fff4dc" stroke-width="14"/><g fill="#ff3b3b"><rect x="90" y="70" width="50" height="50"/><rect x="140" y="70" width="50" height="50"/><rect x="210" y="70" width="50" height="50"/><rect x="260" y="70" width="50" height="50"/><rect x="90" y="120" width="50" height="50"/><rect x="140" y="120" width="50" height="50"/><rect x="190" y="120" width="50" height="50"/><rect x="240" y="120" width="50" height="50"/><rect x="165" y="170" width="50" height="50"/></g><rect x="60" y="290" width="80" height="80" rx="16" fill="#ff3b3b" stroke-width="14"/><rect x="160" y="290" width="80" height="80" rx="16" fill="#2f9bff" stroke-width="14"/><rect x="260" y="290" width="80" height="80" rx="16" fill="#62dd2c" stroke-width="14"/></svg>
+  <div><b>Pixel Pop!</b><span id="pxLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -277,6 +282,7 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
 { let x = null; try { x = JSON.parse(localStorage.organiza); } catch (_) {}
   document.getElementById("ogLvl").textContent = x && x.figurinhas ? "📖 " + x.figurinhas + " de 24 figurinhas" : "Cada coisa no seu lugar"; }
 document.getElementById("vtLvl").textContent = "Liga e vê as coisas voarem";
+try { const x = JSON.parse(localStorage.pixel || "null"); document.getElementById("pxLvl").textContent = x && x.feitos ? "🧱 " + x.feitos + " desenhos desmanchados" : "Tire os bloquinhos com bolinhas"; } catch (_) {}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
