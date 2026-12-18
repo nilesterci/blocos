@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Gelecas!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; display: flex; align-items: center; gap: 10px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  .score { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; line-height: 1.05; }
+  #score { font-size: 32px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  #best { font-size: 14px; color: var(--lime); }
+  #over { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.7); }
+  #over.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 28px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card p { margin: 8px 0 16px; font-size: 20px; font-weight: 900; }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 22px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 22px; box-shadow: 4px 4px 0 var(--ink); }
+  .card button:active, .sm:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="score"><div id="score">0</div><div id="best"></div></div>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="over"><div class="card"><h2>Encheu!</h2><p id="final"></p><button id="again">Jogar de novo</button></div></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const INK = "#160a2e";
+// mesmas cores da Bolota/Dobra! (2 = k1, 4 = k2, ...)
+const COLOR = [null, "#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff1f6b", "#b04dff", "#3dffc5", "#4d7cff", "#ff5ab4", "#ffc400", "#ffffff"];
+const cor = k => COLOR[k] || ["#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff1f6b", "#b04dff"][k % 6];
+const textoEscuro = k => ![5, 6, 8].includes(k);
+const rotulo = k => k < 10 ? String(2 ** k) : k < 20 ? 2 ** (k - 10) + "K" : 2 ** (k - 20) + "M";
+
+const W = novo();
+try { carrega(W, JSON.parse(localStorage.geleca)); } catch (_) {}
+const save = () => { localStorage.geleca = JSON.stringify(salvo(W)); };
+let respingos = [];
+function newGame() { comeca(W); hud(); save(); $("over").classList.remove("show"); }
+
+// ---------- dedo: toca, arrasta para mirar, solta para jogar ----------
+// pega a geleca da prateleira mais perto do dedo; a seta vai dela até o dedo
+let mira = null, cool = 0;
+const naCaixa = e => [(e.clientX - ox) / sc, (e.clientY - oy) / sc];
+cv.addEventListener("pointerdown", e => {
+  unlockAudio(); if (W.over || !e.isPrimary) return;
+  const [x, y] = naCaixa(e);
+  let slot = 0; SLOT_X.forEach((sx, i) => { if (Math.abs(sx - x) < Math.abs(SLOT_X[slot] - x)) slot = i; });
+  mira = { slot, x, y }; bloop(380, 460, .05, .08);
+});
+cv.addEventListener("pointermove", e => { if (mira && e.isPrimary) [mira.x, mira.y] = naCaixa(e); });
+cv.addEventListener("pointerup", e => {
+  unlockAudio(); if (!mira || !e.isPrimary) return;
+  const m = mira; mira = null;
+  if (W.over || cool > 0 || m.y < SHELF_Y + 6) return; // voltou o dedo para a prateleira: desiste
+  joga(W, m.slot, m.x, m.y); cool = .35; bloop(520, 300, .08, .12); vibrate(10); save();
+});
+cv.addEventListener("pointercancel", () => { mira = null; });
+
+// ---------- tela ----------
+const nf = new Intl.NumberFormat("pt-BR");
+function hud() { $("score").textContent = nf.format(W.score); $("best").textContent = "🏆 " + nf.format(W.best); }
+let Wd, Hd, sc, ox, oy;
+function resize() {
+  const dpr = devicePixelRatio || 1;
+  Wd = innerWidth; Hd = innerHeight; cv.width = Wd * dpr; cv.height = Hd * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const top = document.querySelector(".top").getBoundingClientRect().bottom + 16;
+  sc = Math.min((Wd - 28) / BW, (Hd - top - 24) / BH, 5);
+  ox = (Wd - BW * sc) / 2; oy = top + Math.max(0, (Hd - top - 24 - BH * sc) / 2);
+}
+addEventListener("resize", resize);
+// contorno liso passando pelos pontos (curva pelos meios), sombra de tinta, brilho e número em pé no centro
+function contorno(pts, dx, dy) {
+  const n = pts.length; ctx.beginPath();
+  const meio = (p, q) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
+  const s0 = meio(pts[n - 1], pts[0]); ctx.moveTo(s0[0], s0[1]);
+  for (let i = 0; i < n; i++) { const p = pts[i], e = meio(p, pts[(i + 1) % n]); ctx.quadraticCurveTo(p[0] + dx, p[1] + dy, e[0], e[1]); }
+  ctx.closePath();
+}
+function geleca(k, cx, cy, r, pts, alfa = 1) {
+  const R = r * sc, X = ox + cx * sc, Y = oy + cy * sc, sh = Math.max(2, R * .09);
+  ctx.globalAlpha = alfa;
+  contorno(pts, sh, sh); ctx.fillStyle = INK; ctx.fill();
+  contorno(pts, 0, 0); ctx.fillStyle = cor(k); ctx.fill();
+  ctx.lineWidth = Math.max(2, R * .1); ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(X - R * .38, Y - R * .42, R * .22, R * .13, -.6, 0, 7); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fill();
+  const t = rotulo(k);
+  ctx.font = `${R * (t.length > 3 ? .55 : t.length > 2 ? .68 : .8)}px Bungee, Rubik, sans-serif`;
+  ctx.fillStyle = textoEscuro(k) ? INK : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(t, X, Y + R * .06); ctx.globalAlpha = 1;
+}
+const roda = (cx, cy, r, w = 0) => Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.2832; return [ox + (cx + Math.cos(a) * r * (1 + w * Math.cos(2 * a))) * sc, oy + (cy + Math.sin(a) * r * (1 - w * Math.cos(2 * a))) * sc]; });
+const tamPrateleira = k => Math.min(radius(k), 9.5);
+
+let lastT = 0, acc = 0;
+function frame(t) {
+  const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+  if (!W.over) {
+    acc += dt;
+    while (acc >= 1 / 120) {
+      for (const j of passo(W, 1 / 120)) { // junção: respingos, som, pontos
+        for (let q = 0; q < 10; q++) { const an = Math.random() * 6.28, sp = 25 + Math.random() * 35, r = radius(j.k);
+          respingos.push({ x: j.x + Math.cos(an) * r * .8, y: j.y + Math.sin(an) * r * .8, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 20, k: j.k, t: .55 }); }
+        const f = 260 * 2 ** ((j.k - 1) / 6); bloop(f * .6, f * 1.3, .14, .22); vibrate(30); hud();
+      }
+      if (confereTopo(W, 1 / 120)) fim();
+      acc -= 1 / 120;
+    }
+    cool = Math.max(0, cool - dt);
+  }
+  ctx.clearRect(0, 0, Wd, Hd);
+  // caixa
+  const bx = ox, by = oy, bw = BW * sc, bh = BH * sc;
+  ctx.beginPath(); ctx.roundRect(bx - 6 + 7, by - 6 + 7, bw + 12, bh + 12, 22); ctx.fillStyle = INK; ctx.fill();
+  ctx.beginPath(); ctx.roundRect(bx - 6, by - 6, bw + 12, bh + 12, 22); ctx.fillStyle = "#3d1d78"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+  // prateleira
+  ctx.fillStyle = "rgba(22,10,46,.45)"; ctx.beginPath(); ctx.roundRect(bx + 4, by + (SHELF_Y - 11) * sc, bw - 8, 22 * sc, 12); ctx.fill();
+  // linha do topo: tracejada branca, rosa fixa enquanto tem geleca parada acima dela (sem piscar)
+  const perigo = W.blobs.some(b => b.high > 0);
+  ctx.setLineDash(perigo ? [] : [10, 8]); ctx.lineWidth = 3; ctx.strokeStyle = perigo ? "#ff1f6b" : "rgba(255,255,255,.45)";
+  ctx.beginPath(); ctx.moveTo(bx, by + LINE * sc); ctx.lineTo(bx + bw, by + LINE * sc); ctx.stroke(); ctx.setLineDash([]);
+  // gelecas em jogo
+  for (const b of W.blobs) {
+    const s = 1 + b.pop * .08;
+    geleca(b.k, b.cx, b.cy, b.r, b.p.map(p => [ox + (b.cx + (p.x - b.cx) * s) * sc, oy + (b.cy + (p.y - b.cy) * s) * sc]));
+  }
+  for (const d of respingos) {
+    d.t -= dt; d.vy += 160 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    ctx.globalAlpha = Math.max(0, d.t / .55); ctx.beginPath(); ctx.arc(ox + d.x * sc, oy + d.y * sc, 1.6 * sc, 0, 7);
+    ctx.fillStyle = cor(d.k); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  respingos = respingos.filter(d => d.t > 0);
+  // prateleira: 4 gelecas balançando; a escolhida ganha anel branco
+  if (!W.over) W.shelf.forEach((k, i) => {
+    const r = tamPrateleira(k), x = SLOT_X[i], esc = mira && mira.slot === i;
+    if (esc) { ctx.beginPath(); ctx.arc(ox + x * sc, oy + SHELF_Y * sc, (r + 2.2) * sc, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); }
+    geleca(k, x, SHELF_Y, r, roda(x, SHELF_Y, r, .05 * Math.sin(t / 300 + i * 1.7)), cool > 0 ? .5 : 1);
+  });
+  // mira: caminho pontilhado (para onde ela vai) e seta até o dedo
+  if (mira && !W.over && mira.y >= SHELF_Y + 6) {
+    const x0 = SLOT_X[mira.slot], y0 = SHELF_Y;
+    let vx = (mira.x - x0) * 3.2, vy = (mira.y - y0) * 3.2; const v = Math.hypot(vx, vy); if (v > 240) { vx *= 240 / v; vy *= 240 / v; }
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    for (let i = 1; i <= 14; i++) {
+      const q = i * .05, px = x0 + vx * q, py = y0 + vy * q + 130 * q * q; // 130 = gravidade/2
+      if (px < 0 || px > BW || py > BH) break;
+      ctx.beginPath(); ctx.arc(ox + px * sc, oy + py * sc, Math.max(2, .9 * sc), 0, 7); ctx.fill();
+    }
+    const ax = ox + x0 * sc, ay = oy + y0 * sc, fx = ox + mira.x * sc, fy = oy + mira.y * sc, an = Math.atan2(fy - ay, fx - ax), L = 14;
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(fx, fy);
+    ctx.moveTo(fx, fy); ctx.lineTo(fx - L * Math.cos(an - .5), fy - L * Math.sin(an - .5));
+    ctx.moveTo(fx, fy); ctx.lineTo(fx - L * Math.cos(an + .5), fy - L * Math.sin(an + .5)); ctx.stroke();
+  }
+  requestAnimationFrame(frame);
+}
+function fim() {
+  save(); beep(220, .4);
+  $("final").textContent = "Pontos: " + nf.format(W.score) + " · Maior: " + rotulo(maxK(W));
+  $("over").classList.add("show");
+}
+$("again").onclick = newGame;
+
+// ---------- som (suave, pode desligar) / vibração: mesmas chaves dos outros jogos ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function beep(f, d) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .12);
+}
+let lastBloop = 0;
+function bloop(f1, f2, d, vol) {
+  if (!soundOn || !audio || audio.currentTime - lastBloop < .07) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = lastBloop = audio.currentTime;
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .12);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .15);
+}
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { save(); location.href = "../"; };
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+
+// ---------- começo ----------
+if (!W.games || !W.shelf.length) newGame(); else hud();
+drawSound(); resize(); requestAnimationFrame(frame);
+document.fonts && document.fonts.ready.then(resize);
+</script>
+</body>
+</html>
