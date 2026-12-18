@@ -3,7 +3,8 @@
 // Cada geleca é um anel de N pontos que quer voltar a ser redonda (casamento de forma), então amassa nas outras e preenche os cantos.
 // Caixa: 100 de largura, 160 de altura, y cresce para baixo. Prateleira com 4 gelecas em cima; joga uma mirando com o dedo.
 const BW = 100, BH = 160, LINE = 30, SHELF_Y = 12, N = 16, G = 260, SLOT_X = [16, 38, 62, 84];
-const MOLE = .05; // quanto a geleca volta a ser redonda por iteração: menor = mais mole
+const MOLE = .012; // quanto a geleca volta a ser redonda por iteração: menor = mais mole (quem segura o tamanho é a pressão)
+const AREA0 = N / 2 * Math.sin(2 * Math.PI / N) / Math.PI; // área do polígono de N lados / área do círculo
 const U = Array.from({ length: N }, (_, i) => [Math.cos(i / N * 2 * Math.PI), Math.sin(i / N * 2 * Math.PI)]);
 const radius = k => Math.min(40, 5.2 * 1.2 ** (k - 1));
 
@@ -60,6 +61,24 @@ function empurra(a, b) {
   return hit;
 }
 
+// balão de água: a área fica igual (pressão empurra a borda para fora/dentro) e os gomos da borda ficam do mesmo tamanho
+function balao(b) {
+  const P = b.p;
+  for (let i = 0; i < N; i++) { // gomos
+    const a = P[i], c = P[(i + 1) % N], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
+    const f = (d - 2 * b.rr * Math.sin(Math.PI / N)) / d * .15;
+    a.x += dx * f; a.y += dy * f; c.x -= dx * f; c.y -= dy * f;
+  }
+  let A = 0, per = 0;
+  for (let i = 0; i < N; i++) { const a = P[i], c = P[(i + 1) % N]; A += a.x * c.y - c.x * a.y; per += Math.hypot(c.x - a.x, c.y - a.y); }
+  const falta = (Math.PI * b.rr * b.rr * AREA0 - A / 2) / per; // quanto a borda anda para fora
+  const nx = new Array(N), ny = new Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = P[(i + N - 1) % N], c = P[(i + 1) % N], tx = c.x - a.x, ty = c.y - a.y, t = Math.hypot(tx, ty) || 1e-6;
+    nx[i] = ty / t; ny[i] = -tx / t;
+  }
+  for (let i = 0; i < N; i++) { P[i].x += nx[i] * falta; P[i].y += ny[i] * falta; }
+}
 function paredes(b) { // o chão segura (atrito)
   for (const p of b.p) {
     if (p.x < 0) { p.x = 0; p.px = p.x + (p.px - p.x) * .5; } else if (p.x > BW) { p.x = BW; p.px = p.x + (p.px - p.x) * .5; }
@@ -84,6 +103,7 @@ function passo(W, dt) {
     for (const b of L) { // volta a ficar redonda, aos poucos (é isso que faz parecer geleca)
       center(b);
       for (let i = 0; i < N; i++) { const p = b.p[i]; p.x += (b.cx + U[i][0] * b.rr - p.x) * MOLE; p.y += (b.cy + U[i][1] * b.rr - p.y) * MOLE; }
+      balao(b);
     }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j]; center(a); center(b);
