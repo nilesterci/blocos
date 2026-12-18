@@ -10,4 +10,5 @@ for (let f = 1; f <= 40; f++) {
   const fr = F.m.flat().filter(c => c === "f").length;
   if (f <= 10 || f % 5 === 0) linhas.push({ fase: f, tab: F.W + "x" + F.H, movimentos: sol.length, frageis: fr, ms: Date.now() - t0 });
 }
+{ const F = { W: 2, H: 1, m: [["#", "."]] }; if (!J.balanca(F, { x: 0, y: 0, o: 1 }) || J.balanca(F, { x: 0, y: 0, o: 0 }) || J.balanca({ W: 2, H: 1, m: [[".", "."]] }, { x: 0, y: 0, o: 1 })) throw new Error("balanca errado"); }
 console.table(linhas); console.log("40 fases ok");

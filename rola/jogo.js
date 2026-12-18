@@ -1,7 +1,7 @@
 "use strict";
 // Rola o Bloco!: regras, gerador de fases e solucionador, sem tela (usado pelo index.html e pelo sim.js).
 // Bloco 1x1x2 num tabuleiro de placas. Estado {x, y, o}: o = 0 em pé em (x,y); 1 deitado em x: (x,y)+(x+1,y); 2 deitado em y: (x,y)+(x,y+1).
-// Rolar para fora das placas = cai (recomeça). Placa rosa (frágil) não aguenta o bloco em pé. Ganha: em pé no buraco.
+// Deitado com metade para fora = só balança e volta (pedido do pai, 18/12); todo para fora = cai (recomeça). Placa rosa (frágil) não aguenta o bloco em pé. Ganha: em pé no buraco.
 
 const DIRS = { "+x": [1, 0], "-x": [-1, 0], "+y": [0, 1], "-y": [0, -1] };
 function rola({ x, y, o }, d) {
@@ -19,6 +19,8 @@ function seguro(F, s) {
   if (s.o === 0 && placa(F, s.x, s.y) === "f") return false;
   return true;
 }
+// deitado com uma metade na placa e a outra no vazio: o movimento não acontece (o solucionador já trata como inválido)
+const balanca = (F, s) => s.o !== 0 && casas(s).filter(([x, y]) => placa(F, x, y) === ".").length === 1;
 const ganhou = (F, s) => s.o === 0 && s.x === F.bx && s.y === F.by;
 
 // menor número de movimentos (busca em largura); -1 = sem solução
@@ -61,4 +63,4 @@ function gerar(f) {
   throw new Error("não gerou a fase " + f);
 }
 
-if (typeof module !== "undefined") module.exports = { DIRS, rola, casas, seguro, ganhou, resolve, gerar, plano, placa };
+if (typeof module !== "undefined") module.exports = { DIRS, rola, casas, seguro, balanca, ganhou, resolve, gerar, plano, placa };
