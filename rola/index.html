@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Rola o Bloco!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; display: flex; align-items: center; gap: 8px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  .meio { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; line-height: 1.1; }
+  #fase { font-size: 24px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  #mov { font-size: 13px; color: var(--lime); }
+  #setas { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); translate: -50% 0; width: 176px; height: 176px; }
+  #setas button { position: absolute; width: 74px; height: 74px; border-radius: 20px; border: 3px solid var(--ink); background: var(--yellow);
+                  font-size: 34px; font-weight: 900; color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+  #setas button:active, .sm:active, .card button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+  #toast { position: fixed; left: 50%; top: 30%; translate: -50% 0; rotate: -3deg; font-family: Bungee, Rubik, sans-serif; font-size: 26px; color: var(--yellow);
+           background: var(--pink); border: 4px solid var(--ink); border-radius: 18px; padding: 8px 18px; box-shadow: 6px 6px 0 var(--ink); text-shadow: 3px 3px 0 var(--ink);
+           opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  #over { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.7); }
+  #over.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 28px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card p { margin: 8px 0 16px; font-size: 20px; font-weight: 900; }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 22px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 22px; box-shadow: 4px 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <div class="meio"><div id="fase"></div><div id="mov"></div></div>
+  <button class="sm" id="denovo" aria-label="Começar a fase de novo">🔄</button>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<!-- setas na direção das placas (tabuleiro em diagonal) -->
+<div id="setas">
+  <button data-d="-x" style="left:0;top:0" aria-label="Rolar para cima e esquerda">↖</button>
+  <button data-d="-y" style="right:0;top:0" aria-label="Rolar para cima e direita">↗</button>
+  <button data-d="+y" style="left:0;bottom:0" aria-label="Rolar para baixo e esquerda">↙</button>
+  <button data-d="+x" style="right:0;bottom:0" aria-label="Rolar para baixo e direita">↘</button>
+</div>
+<div id="toast"></div>
+<div id="over"><div class="card"><h2>Muito bem!</h2><p id="final"></p><button id="prox">Próxima ▶</button></div></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const INK = "#160a2e";
+
+let S = { fase: 1, best: {} };
+try { Object.assign(S, JSON.parse(localStorage.rola)); } catch (_) {}
+const salva = () => { localStorage.rola = JSON.stringify(S); };
+let F, sol, est, movs = 0, anim = null, fila = null, acabou = false;
+function comeca() {
+  ({ F, sol } = gerar(S.fase)); est = { x: F.sx, y: F.sy, o: 0 }; movs = 0; anim = null; fila = null; acabou = false;
+  $("over").classList.remove("show"); $("fase").textContent = "Fase " + S.fase; hud(); resize();
+}
+function hud() {
+  const b = S.best[S.fase];
+  $("mov").textContent = `${movs} movimento${movs === 1 ? "" : "s"}` + (b ? ` · recorde ${b}` : "");
+}
+
+// ---------- movimento ----------
+function move(d) {
+  if (acabou || $("over").classList.contains("show")) return;
+  if (anim) { fila = d; return; }
+  const novo = rola(est, d); movs++; hud();
+  anim = { de: est, d, t: 0, para: novo, cai: !seguro(F, novo) };
+  tom(260, 200, .06, .1);
+}
+function fimAnim() {
+  const a = anim; anim = null; est = a.para;
+  if (a.cai) { // caiu: recomeça a fase
+    acabou = true; toast("Ops! Caiu"); tom(300, 120, .35, .12);
+    setTimeout(() => { comeca(); }, 900); return;
+  }
+  tom(140, 110, .05, .12); vibrate(12);
+  if (ganhou(F, est)) {
+    acabou = true; tom(500, 900, .3, .15);
+    const b = S.best[S.fase]; if (!b || movs < b) S.best[S.fase] = movs;
+    salva();
+    setTimeout(() => {
+      $("final").textContent = `${movs} movimentos` + (movs <= sol.length ? " · perfeito! ⭐" : ` · dá em ${sol.length}`);
+      $("over").classList.add("show"); [523, 659, 784, 1047].forEach((f, q) => tom(f, f, .14, .14, q * .12));
+    }, 650);
+  }
+  if (fila && !acabou) { const d = fila; fila = null; move(d); }
+}
+let toastT = 0;
+function toast(t) { $("toast").textContent = t; $("toast").classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("show"), 900); }
+
+// setas, deslizar o dedo e teclado
+document.querySelectorAll("#setas button").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); unlockAudio(); move(b.dataset.d); }));
+let ini = null;
+cv.addEventListener("pointerdown", e => { unlockAudio(); ini = [e.clientX, e.clientY]; });
+cv.addEventListener("pointerup", e => {
+  if (!ini) return; const dx = e.clientX - ini[0], dy = e.clientY - ini[1]; ini = null;
+  if (Math.hypot(dx, dy) < 25) return;
+  // na tela: +x vai para baixo-direita, +y para baixo-esquerda
+  const op = [["+x", .866, .5], ["-x", -.866, -.5], ["+y", -.866, .5], ["-y", .866, -.5]];
+  move(op.reduce((m, o) => dx * o[1] + dy * o[2] > dx * m[1] + dy * m[2] ? o : m)[0]);
+});
+addEventListener("keydown", e => { const d = { ArrowRight: "+x", ArrowLeft: "-x", ArrowDown: "+y", ArrowUp: "-y" }[e.key]; if (d) { unlockAudio(); move(d); } });
+
+// ---------- 3D simples (isométrico) ----------
+let Wd, Hd, s, cx, cy;
+function resize() {
+  const dpr = devicePixelRatio || 1;
+  Wd = innerWidth; Hd = innerHeight; cv.width = Wd * dpr; cv.height = Hd * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!F) return;
+  const topo = document.querySelector(".top").getBoundingClientRect().bottom + 10, baixo = $("setas").getBoundingClientRect().top - 10;
+  const n = F.W + F.H;
+  s = Math.min((Wd - 24) / (n * .866), (baixo - topo) / (n * .5 + 2.6), 70);
+  cx = Wd / 2 - (F.W - F.H) / 2 * .866 * s; cy = topo + 2.2 * s + ((baixo - topo) - (n * .5 + 2.6) * s) / 2;
+}
+addEventListener("resize", resize);
+const P = ([x, y, z]) => [cx + (x - y) * .866 * s, cy + (x + y) * .5 * s - z * s];
+function quad(pts, cor, linha = 2) {
+  ctx.beginPath(); pts.forEach((p, i) => { const [a, b] = P(p); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.closePath();
+  ctx.fillStyle = cor; ctx.fill(); ctx.lineJoin = "round"; ctx.lineWidth = linha; ctx.strokeStyle = INK; ctx.stroke();
+}
+function placas() {
+  const T = .32, lista = [];
+  for (let y = 0; y < F.H; y++) for (let x = 0; x < F.W; x++) if (F.m[y][x] !== ".") lista.push([x, y, F.m[y][x]]);
+  lista.sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+  for (const [x, y, t] of lista) {
+    if (t === "B") { // buraco
+      quad([[x, y, 0], [x + 1, y, 0], [x + 1, y + 1, 0], [x, y + 1, 0]], INK);
+      quad([[x + .15, y + .15, 0], [x + .85, y + .15, 0], [x + .85, y + .85, 0], [x + .15, y + .85, 0]], "#000", 1);
+      continue;
+    }
+    const top = t === "f" ? "#ff8fb8" : "#e4dcff", lado = t === "f" ? "#d9567f" : "#9d92d6", lado2 = t === "f" ? "#b8406a" : "#7f74bd";
+    quad([[x + 1, y, 0], [x + 1, y + 1, 0], [x + 1, y + 1, -T], [x + 1, y, -T]], lado);
+    quad([[x, y + 1, 0], [x + 1, y + 1, 0], [x + 1, y + 1, -T], [x, y + 1, -T]], lado2);
+    quad([[x, y, 0], [x + 1, y, 0], [x + 1, y + 1, 0], [x, y + 1, 0]], top);
+    if (t === "f") { const [a, b] = P([x + .5, y + .5, 0]); ctx.font = `${s * .32}px Bungee, sans-serif`; ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", a, b); }
+  }
+}
+// gira um ponto (ou vetor, com piv nulo) em volta da aresta de baixo na direção do movimento
+function gira(p, d, piv, a) {
+  const [x, y, z] = p, c = Math.cos(a), sn = Math.sin(a);
+  if (d === "+x") return [piv + (x - piv) * c + z * sn, y, -(x - piv) * sn + z * c];
+  if (d === "-x") return [piv + (x - piv) * c - z * sn, y, (x - piv) * sn + z * c];
+  if (d === "+y") return [x, piv + (y - piv) * c + z * sn, -(y - piv) * sn + z * c];
+  return [x, piv + (y - piv) * c - z * sn, (y - piv) * sn + z * c];
+}
+const VIS = [1, 1, 1].map(v => v / Math.sqrt(3)), LUZ = [-.35, -.2, .9];
+function bloco(st, d, a, dz = 0, alfa = 1) {
+  const c = casas(st), x0 = Math.min(...c.map(q => q[0])), y0 = Math.min(...c.map(q => q[1]));
+  const x1 = Math.max(...c.map(q => q[0])) + 1, y1 = Math.max(...c.map(q => q[1])) + 1, z1 = st.o === 0 ? 2 : 1;
+  const piv = d === "+x" ? x1 : d === "-x" ? x0 : d === "+y" ? y1 : y0;
+  const pt = (x, y, z) => { const q = d ? gira([x, y, z], d, piv, a) : [x, y, z]; q[2] += dz; return q; };
+  const vec = v => d ? gira(v, d, 0, a) : v;
+  const faces = [
+    [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]], [[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], [0, 0, -1]],
+    [[x1, y0, 0], [x1, y1, 0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]], [[x0, y0, 0], [x0, y1, 0], [x0, y1, z1], [x0, y0, z1], [-1, 0, 0]],
+    [[x0, y1, 0], [x1, y1, 0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0]], [[x0, y0, 0], [x1, y0, 0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]],
+  ];
+  ctx.globalAlpha = alfa;
+  for (const f of faces) {
+    const n = vec(f[4]); if (n[0] * VIS[0] + n[1] * VIS[1] + n[2] * VIS[2] <= .01) continue;
+    const l = .62 + .38 * Math.max(0, n[0] * LUZ[0] + n[1] * LUZ[1] + n[2] * LUZ[2]);
+    quad(f.slice(0, 4).map(q => pt(...q)), `rgb(${255 * l | 0},${138 * l | 0},${0})`, 3);
+  }
+  ctx.globalAlpha = 1;
+}
+
+let lastT = 0;
+function frame(t) {
+  const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+  ctx.clearRect(0, 0, Wd, Hd);
+  placas();
+  if (anim) {
+    anim.t += dt / .17;
+    if (anim.t >= 1 && !anim.cai) fimAnim();
+  }
+  if (anim && anim.cai) { // rola e despenca
+    const a = Math.min(1, anim.t) * Math.PI / 2, q = Math.max(0, anim.t - 1);
+    bloco(anim.de, anim.d, a + q * 1.2, -q * q * 6, Math.max(0, 1 - q * .8));
+    if (anim.t > 2.2) fimAnim();
+  } else if (anim) bloco(anim.de, anim.d, Math.min(1, anim.t) * Math.PI / 2);
+  else if (acabou && ganhou(F, est)) { // entra no buraco
+    venceT = (venceT || t); const q = Math.min(1, (t - venceT) / 500);
+    bloco(est, null, 0, -q * 2.2, 1 - q);
+  } else bloco(est, null, 0);
+  if (!(acabou && ganhou(F, est))) venceT = 0;
+  requestAnimationFrame(frame);
+}
+let venceT = 0;
+$("prox").onclick = () => { S.fase++; salva(); comeca(); };
+$("denovo").onclick = () => { if (!acabou || ganhou(F, est)) comeca(); };
+
+// ---------- som (suave, pode desligar) / vibração: mesmas chaves dos outros jogos ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+document.addEventListener("pointerup", unlockAudio, true);
+function tom(f1, f2, d, vol, quando = 0) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + quando;
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .12);
+}
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { location.href = "../"; };
+
+// ---------- começo ----------
+drawSound(); comeca(); requestAnimationFrame(frame);
+document.fonts && document.fonts.ready.then(resize);
+</script>
+</body>
+</html>
