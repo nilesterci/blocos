@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a1257">
+<title>Cobrinhas!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #160a2e; --pink: #ff1f6b; --yellow: #ffe500; --cyan: #00d9ff; --lime: #7dff1a; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #2a1257;
+               font-family: Rubik, system-ui, sans-serif; color: #fff; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .top { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; display: flex; align-items: center; gap: 8px; }
+  .sm { width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--cyan); font-size: 20px; box-shadow: 3px 3px 0 var(--ink); flex: none; }
+  .sm:disabled { opacity: .45; }
+  #fase { flex: 1; text-align: center; font-family: Bungee, Rubik, sans-serif; font-size: 24px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  #over { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(22,10,46,.7); }
+  #over.show { display: flex; }
+  .card { rotate: -2deg; text-align: center; background: var(--pink); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 26px; box-shadow: 7px 7px 0 var(--ink); }
+  .card h2 { margin: 0 0 14px; font-family: Bungee, Rubik, sans-serif; font-weight: 400; font-size: 30px; color: var(--yellow); text-shadow: 3px 3px 0 var(--ink); }
+  .card button { font-family: Bungee, Rubik, sans-serif; font-size: 22px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink);
+                 border-radius: 16px; padding: 12px 22px; box-shadow: 4px 4px 0 var(--ink); }
+  .card button:active, .sm:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <button class="sm" id="home" aria-label="Jogos">🎮</button>
+  <button class="sm" id="volta" aria-label="Voltar uma jogada">↩️</button>
+  <div id="fase"></div>
+  <button class="sm" id="denovo" aria-label="Começar a fase de novo">🔄</button>
+  <button class="sm" id="sound" aria-label="Som">🔊</button>
+</div>
+<div id="over"><div class="card"><h2>Muito bem!</h2><button id="prox">Próxima ▶</button></div></div>
+<script src="jogo.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+const INK = "#160a2e", CORES = ["#ffe500", "#ff1f6b", "#00d9ff", "#7dff1a"];
+
+let fase = 1;
+try { fase = JSON.parse(localStorage.cobra).fase || 1; } catch (_) {}
+let E, hist = [], vis = [], sumindo = [];
+function carregaFase() {
+  E = gerar(fase).E; hist = [];
+  vis = E.cobras.map(c => c.corpo.map(p => [...p]));
+  sumindo = []; $("fase").textContent = "Fase " + fase; $("over").classList.remove("show"); botoes(); resize();
+}
+const salva = () => { localStorage.cobra = JSON.stringify({ fase }); };
+const botoes = () => { $("volta").disabled = !hist.length; };
+
+// ---------- dedo: pega uma ponta (ou o corpo: vale a ponta mais perto), arrasta, o corpo segue ----------
+let pega = null; // {i, ponta}
+const naGrade = e => [(e.clientX - ox) / cs - .5, (e.clientY - oy) / cs - .5];
+cv.addEventListener("pointerdown", e => {
+  unlockAudio(); if (!e.isPrimary || $("over").classList.contains("show")) return;
+  const [fx, fy] = naGrade(e), cx = Math.round(fx), cy = Math.round(fy);
+  pega = null;
+  E.cobras.forEach((c, i) => {
+    if (c.dentro || pega) return;
+    const j = c.corpo.findIndex(([x, y]) => x === cx && y === cy);
+    if (j >= 0) pega = { i, ponta: j < c.corpo.length / 2 ? 0 : 1 };
+  });
+  if (!pega) { // perto de uma ponta
+    let best = 1.1;
+    E.cobras.forEach((c, i) => { if (c.dentro) return; [0, 1].forEach(ponta => {
+      const p = ponta ? c.corpo[c.corpo.length - 1] : c.corpo[0], d = Math.hypot(p[0] - fx, p[1] - fy);
+      if (d < best) { best = d; pega = { i, ponta }; } }); });
+  }
+  if (pega) { pega.antes = copia(E); pega.andou = false; tom(520, 620, .06, .08); }
+});
+cv.addEventListener("pointermove", e => { if (pega && e.isPrimary) segue(naGrade(e)); });
+const solta = () => {
+  if (pega && pega.andou) { hist.push(pega.antes); if (hist.length > 200) hist.shift(); botoes(); }
+  pega = null;
+};
+cv.addEventListener("pointerup", e => { unlockAudio(); if (e.isPrimary) solta(); });
+cv.addEventListener("pointercancel", solta);
+
+function segue([fx, fy]) {
+  const tx = Math.round(fx), ty = Math.round(fy);
+  for (let n = 0; n < 4 && pega; n++) {
+    const c = E.cobras[pega.i], p = pega.ponta ? c.corpo[c.corpo.length - 1] : c.corpo[0];
+    const dAgora = Math.abs(p[0] - tx) + Math.abs(p[1] - ty); if (!dAgora) return;
+    let best = null, bd = dAgora;
+    for (const [dx, dy] of VIZ) {
+      const x = p[0] + dx, y = p[1] + dy, d = Math.abs(x - tx) + Math.abs(y - ty);
+      if (d < bd && pode(E, pega.i, pega.ponta, x, y)) { bd = d; best = [x, y]; }
+    }
+    if (!best) return;
+    const entrou = anda(E, pega.i, pega.ponta, ...best); pega.andou = true;
+    passinho();
+    if (entrou) { entra(pega.i); solta(); return; }
+  }
+}
+// a cobra entra no buraco de cabeça: o corpo vai sumindo atrás dela
+function entra(i) {
+  const c = E.cobras[i];
+  sumindo.push({ i, pts: c.corpo.map(p => [...p]), t: 0 });
+  tom(700, 300, .25, .2); [784, 988, 1175].forEach((f, k) => tom(f, f, .12, .16, k * .08));
+  vibrate(30);
+}
+
+// ---------- tela ----------
+let Wd, Hd, cs, ox, oy;
+function resize() {
+  const dpr = devicePixelRatio || 1;
+  Wd = innerWidth; Hd = innerHeight; cv.width = Wd * dpr; cv.height = Hd * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!E) return;
+  const topo = document.querySelector(".top").getBoundingClientRect().bottom + 18;
+  cs = Math.floor(Math.min((Wd - 32) / E.W, (Hd - topo - 28) / E.H, 64));
+  ox = (Wd - cs * E.W) / 2; oy = topo + Math.max(0, (Hd - topo - 28 - cs * E.H) / 2);
+}
+addEventListener("resize", resize);
+const X = x => ox + (x + .5) * cs, Y = y => oy + (y + .5) * cs;
+
+function cobra(pts, cor, alfa = 1) {
+  if (!pts.length) return;
+  ctx.globalAlpha = alfa; ctx.lineCap = ctx.lineJoin = "round";
+  const linha = () => { ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); };
+  if (pts.length > 1) {
+    linha(); ctx.strokeStyle = INK; ctx.lineWidth = cs * .74; ctx.stroke();
+    linha(); ctx.strokeStyle = cor; ctx.lineWidth = cs * .56; ctx.stroke();
+    // bolinhas no corpo
+    ctx.fillStyle = "rgba(255,255,255,.35)";
+    for (let k = 1; k < pts.length; k += 2) { ctx.beginPath(); ctx.arc(X(pts[k][0]), Y(pts[k][1]), cs * .09, 0, 7); ctx.fill(); }
+  }
+  // cabeça com olhos olhando para a frente
+  const [hx, hy] = pts[0], nk = pts[1] || [hx, hy + 1];
+  let dx = hx - nk[0], dy = hy - nk[1]; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+  ctx.beginPath(); ctx.arc(X(hx), Y(hy), cs * .38, 0, 7); ctx.fillStyle = cor; ctx.fill(); ctx.lineWidth = cs * .09; ctx.strokeStyle = INK; ctx.stroke();
+  for (const s of [-1, 1]) {
+    const ex = X(hx) + (dx * .12 - dy * .17 * s) * cs, ey = Y(hy) + (dy * .12 + dx * .17 * s) * cs;
+    ctx.beginPath(); ctx.arc(ex, ey, cs * .12, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = cs * .04; ctx.stroke();
+    ctx.beginPath(); ctx.arc(ex + dx * cs * .04, ey + dy * cs * .04, cs * .06, 0, 7); ctx.fillStyle = INK; ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+let lastT = 0, venceu = false;
+function frame(t) {
+  const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+  ctx.clearRect(0, 0, Wd, Hd);
+  // tabuleiro
+  const bw = cs * E.W, bh = cs * E.H, m = cs * .25;
+  ctx.beginPath(); ctx.roundRect(ox - m + 7, oy - m + 7, bw + 2 * m, bh + 2 * m, 20); ctx.fillStyle = INK; ctx.fill();
+  ctx.beginPath(); ctx.roundRect(ox - m, oy - m, bw + 2 * m, bh + 2 * m, 20); ctx.fillStyle = "#3d1d78"; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+  for (let y = 0; y < E.H; y++) for (let x = 0; x < E.W; x++) {
+    if (E.parede[y][x]) continue;
+    ctx.beginPath(); ctx.roundRect(ox + x * cs + 2, oy + y * cs + 2, cs - 4, cs - 4, cs * .18); ctx.fillStyle = "#5a2fa8"; ctx.fill();
+  }
+  // buracos
+  E.cobras.forEach((c, i) => {
+    const [x, y] = c.buraco;
+    ctx.beginPath(); ctx.arc(X(x), Y(y), cs * .36, 0, 7); ctx.fillStyle = CORES[i]; ctx.fill(); ctx.lineWidth = cs * .07; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.arc(X(x), Y(y), cs * .2, 0, 7); ctx.fillStyle = INK; ctx.fill();
+  });
+  // cobras: o desenho corre atrás das casas (parece rastejar)
+  const k = Math.min(1, dt * 22);
+  E.cobras.forEach((c, i) => {
+    if (c.dentro) return;
+    const v = vis[i];
+    c.corpo.forEach((p, j) => { v[j][0] += (p[0] - v[j][0]) * k; v[j][1] += (p[1] - v[j][1]) * k; });
+    cobra(v, CORES[i]);
+  });
+  // entrando no buraco: cada 0,05 s o corpo anda uma casa para dentro
+  for (const s of sumindo) {
+    s.t += dt;
+    while (s.t > .05 && s.pts.length) { s.t -= .05; s.pts.pop(); } // o rabo vai andando até o buraco
+    if (s.pts.length) cobra(s.pts, CORES[s.i]);
+  }
+  sumindo = sumindo.filter(s => s.pts.length);
+  if (!venceu && ganhou(E) && !sumindo.length) {
+    venceu = true; setTimeout(() => { $("over").classList.add("show"); [523, 659, 784, 1047].forEach((f, q) => tom(f, f, .14, .15, q * .12)); }, 250);
+  }
+  requestAnimationFrame(frame);
+}
+$("prox").onclick = () => { fase++; salva(); venceu = false; carregaFase(); };
+$("volta").onclick = () => {
+  if (!hist.length || venceu) return;
+  E = hist.pop(); sumindo = [];
+  vis = E.cobras.map(c => c.corpo.map(p => [...p])); botoes(); tom(420, 300, .1, .1);
+};
+$("denovo").onclick = () => { if (!venceu) carregaFase(); };
+
+// ---------- som (suave, pode desligar) / vibração: mesmas chaves dos outros jogos ----------
+let audio, soundOn = localStorage.sound !== "off", vibeOn = localStorage.vibe !== "off";
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+function unlockAudio() {
+  if (!audio) try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const b = audio.createBufferSource(); b.buffer = audio.createBuffer(1, 1, 22050); b.connect(audio.destination); b.start(0);
+  } catch (_) {}
+  if (audio && audio.state !== "running") audio.resume();
+}
+function tom(f1, f2, d, vol, quando = 0) {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + quando;
+  o.type = "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d + .1);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .12);
+}
+let ultimoPasso = 0;
+function passinho() { if (audio && audio.currentTime - ultimoPasso > .06) { ultimoPasso = audio.currentTime; tom(380, 330, .04, .06); } }
+function vibrate(ms) { if (vibeOn && navigator.vibrate) navigator.vibrate(ms); }
+const drawSound = () => { $("sound").textContent = soundOn ? "🔊" : "🔇"; };
+$("sound").onclick = () => { soundOn = !soundOn; localStorage.sound = soundOn ? "on" : "off"; drawSound(); unlockAudio(); };
+$("home").onclick = () => { location.href = "../"; };
+
+// ---------- começo ----------
+drawSound(); carregaFase(); requestAnimationFrame(frame);
+document.fonts && document.fonts.ready.then(resize);
+</script>
+</body>
+</html>
