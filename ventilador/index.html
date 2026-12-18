@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffcf3f">
+<title>Ventilador</title>
+<link rel="stylesheet" href="../comum/kit.css">
+<style>
+  body { background: #ffcf3f; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #painel { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); z-index: 2; display: flex; gap: 10px; padding: 10px; background: #fff; border: 5px solid var(--ink); border-radius: 26px; box-shadow: 5px 6px 0 var(--ink); }
+  .tecla { width: min(15vw, 72px); height: min(18vw, 82px); border-radius: 16px; background: var(--c, #fff); font-size: min(8vw, 36px); line-height: 1; transition: transform .08s, box-shadow .08s, filter .08s; }
+  .tecla.baixo { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); filter: brightness(.82); }
+  @media (orientation: landscape) and (max-height: 520px) {
+    #painel { left: auto; right: calc(env(safe-area-inset-right) + 12px); bottom: 12px; transform: none; flex-direction: column; gap: 6px; padding: 8px; }
+    .tecla { width: 64px; height: min(13vh, 50px); font-size: 26px; }
+  }
+  .lista .falta { font-family: Bungee, Rubik, sans-serif; font-size: 13px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="painel">
+  <button class="tecla baixo" data-v="0" style="--c:#ff3b3b" aria-label="Desligar">0</button>
+  <button class="tecla" data-v="1" style="--c:#62dd2c" aria-label="Velocidade 1">1</button>
+  <button class="tecla" data-v="2" style="--c:#ffe500" aria-label="Velocidade 2">2</button>
+  <button class="tecla" data-v="3" style="--c:#ff8a1f" aria-label="Velocidade 3">3</button>
+  <button class="tecla" id="extra" style="--c:#7fd4ff"></button>
+</div>
+<div class="dedo" id="dedo">👆</div>
+<script src="../comum/kit.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

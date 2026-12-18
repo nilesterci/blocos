@@ -52,6 +52,7 @@
   #z { background: #c98a00; }
   #i { background: #0f8f86; }
   #og { background: #3f8f1f; }
+  #vt { background: #2f9bff; }
 </style>
 </head>
 <body>
@@ -208,6 +209,10 @@
   <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><rect x="30" y="40" width="340" height="150" rx="30" fill="#e0a060"/><path d="M110 70 L128 112 L172 114 L138 142 L150 184 L110 160 L70 184 L82 142 L48 114 L92 112Z" fill="rgba(22,10,46,.55)" stroke-width="8"/><circle cx="290" cy="115" r="50" fill="rgba(22,10,46,.55)" stroke-width="8"/><path d="M110 230 L130 276 L178 278 L141 308 L154 354 L110 328 L66 354 L79 308 L42 278 L90 276Z" fill="#ffe500"/><circle cx="290" cy="300" r="56" fill="#ff2d2d"/></svg>
   <div><b>Organiza Tudo!</b><span id="ogLvl"></span></div>
 </a>
+<a id="vt" href="ventilador/">
+  <svg class="pic" viewBox="0 0 400 400" stroke="#160a2e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><rect x="185" y="200" width="30" height="140" fill="#1c62b8"/><rect x="90" y="320" width="220" height="56" rx="20" fill="#ff3b3b"/><circle cx="200" cy="165" r="135" fill="#ffe500"/><path d="M200 165 C190 90 230 50 260 70 C280 100 240 140 200 165Z M200 165 C270 170 300 210 280 240 C250 260 220 220 200 165Z M200 165 C140 200 95 190 95 155 C105 120 150 130 200 165Z" fill="#2f9bff" stroke-width="10"/><circle cx="200" cy="165" r="135" fill="none" stroke-width="18"/><circle cx="200" cy="165" r="24" fill="#fff"/></svg>
+  <div><b>Ventilador</b><span id="vtLvl"></span></div>
+</a>
 <script>
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const best = +(localStorage.best || 0);
@@ -271,6 +276,7 @@ document.getElementById("lLvl").textContent = lg && lg.lv > 1 ? "⭐ Fase " + lg
   document.getElementById("iLvl").textContent = x && x.cores && x.cores.length ? "🎨 " + x.cores.length + " cores descobertas" : "Pinte e misture as cores"; }
 { let x = null; try { x = JSON.parse(localStorage.organiza); } catch (_) {}
   document.getElementById("ogLvl").textContent = x && x.figurinhas ? "📖 " + x.figurinhas + " de 24 figurinhas" : "Cada coisa no seu lugar"; }
+document.getElementById("vtLvl").textContent = "Liga e vê as coisas voarem";
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // installed apps stay alive in the background: on return, reload to pick up a new version and fresh records
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") location.reload(); });
