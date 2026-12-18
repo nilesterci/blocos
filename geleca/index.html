@@ -49,7 +49,7 @@ const INK = "#160a2e";
 const COLOR = [null, "#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff1f6b", "#b04dff", "#3dffc5", "#4d7cff", "#ff5ab4", "#ffc400", "#ffffff"];
 const cor = k => COLOR[k] || ["#00d9ff", "#7dff1a", "#ffe500", "#ff8a00", "#ff1f6b", "#b04dff"][k % 6];
 const textoEscuro = k => ![5, 6, 8].includes(k);
-const rotulo = k => k < 10 ? String(2 ** k) : k < 20 ? 2 ** (k - 10) + "K" : 2 ** (k - 20) + "M";
+const rotulo = k => String(2 ** k); // sempre o número inteiro (1024, não 1K)
 
 const W = novo();
 try { carrega(W, JSON.parse(localStorage.geleca)); } catch (_) {}
@@ -104,7 +104,7 @@ function geleca(k, cx, cy, r, pts, alfa = 1) {
   ctx.lineWidth = Math.max(2, R * .1); ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.stroke();
   ctx.beginPath(); ctx.ellipse(X - R * .38, Y - R * .42, R * .22, R * .13, -.6, 0, 7); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fill();
   const t = rotulo(k);
-  ctx.font = `${R * (t.length > 3 ? .55 : t.length > 2 ? .68 : .8)}px Bungee, Rubik, sans-serif`;
+  ctx.font = `${R * (t.length > 5 ? .36 : t.length > 4 ? .44 : t.length > 3 ? .48 : t.length > 2 ? .68 : .8)}px Bungee, Rubik, sans-serif`;
   ctx.fillStyle = textoEscuro(k) ? INK : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(t, X, Y + R * .06); ctx.globalAlpha = 1;
 }
