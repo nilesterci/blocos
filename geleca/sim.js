@@ -14,8 +14,8 @@ for (let g = 0; g < 6; g++) {
       if (!isFinite(p.x) || !isFinite(p.y)) throw new Error("NaN na partida " + g);
       if (p.x < -1 || p.x > J.BW + 1 || p.y < -1 || p.y > J.BH + 1) throw new Error("fora da caixa " + p.x + "," + p.y);
     }
-    // pulo de um passo (correção de posição) acontece; voar não: rápida por 6 passos seguidos = erro
-    for (const b of W.blobs) { const v = Math.hypot(...J.vel(b)); if (v > 3) saltos++; b.rap = v > 2.3 ? (b.rap || 0) + 1 : 0; if (b.rap > 6) throw new Error("voou: " + v); }
+    // pulo de um passo (correção de posição) acontece; voar não: rápida por 30 passos seguidos (0,25 s) = erro
+    for (const b of W.blobs) { const v = Math.hypot(...J.vel(b)); if (v > 3) saltos++; b.rap = v > 2.3 ? (b.rap || 0) + 1 : 0; if (b.rap > 30) throw new Error("voou: " + v); }
   }
   res.push({ jogadas: jog, juntas, maior: 2 ** J.maxK(W), gelecas: W.blobs.length, pontos: W.score, saltos, acabou: W.over });
   if (!juntas) throw new Error("nenhuma junção");

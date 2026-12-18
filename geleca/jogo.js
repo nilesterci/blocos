@@ -3,7 +3,7 @@
 // Cada geleca é um anel de N pontos que quer voltar a ser redonda (casamento de forma), então amassa nas outras e preenche os cantos.
 // Caixa: 100 de largura, 160 de altura, y cresce para baixo. Prateleira com 4 gelecas em cima; joga uma mirando com o dedo.
 const BW = 100, BH = 160, LINE = 30, SHELF_Y = 12, N = 16, G = 260, SLOT_X = [16, 38, 62, 84];
-const MOLE = .012; // quanto a geleca volta a ser redonda por iteração: menor = mais mole (quem segura o tamanho é a pressão)
+const MOLE = .004; // quanto a geleca volta a ser redonda por iteração: menor = mais mole (quem segura o tamanho é a pressão)
 const AREA0 = N / 2 * Math.sin(2 * Math.PI / N) / Math.PI; // área do polígono de N lados / área do círculo
 const U = Array.from({ length: N }, (_, i) => [Math.cos(i / N * 2 * Math.PI), Math.sin(i / N * 2 * Math.PI)]);
 const radius = k => Math.min(40, 5.2 * 1.2 ** (k - 1));
@@ -43,7 +43,7 @@ function joga(W, slot, tx, ty, rnd = Math.random) {
 // pontos de `a` que entraram em `b` saem para fora; o contorno de `b` cede um pouco (mais o da geleca menor)
 function empurra(a, b) {
   let hit = false;
-  const ma = a.r * a.r, mb = b.r * b.r, wa = mb / (ma + mb), wb = ma / (ma + mb), lim = b.r * 1.5;
+  const ma = a.r, mb = b.r, wa = mb / (ma + mb), wb = ma / (ma + mb), lim = b.r * 1.5; // peso pelo raio: a pequena que bate empurra a grande
   for (const p of a.p) {
     const dx = p.x - b.cx, dy = p.y - b.cy;
     if (Math.abs(dx) > lim || Math.abs(dy) > lim) continue;
@@ -52,7 +52,7 @@ function empurra(a, b) {
     const i0 = Math.floor(f) % N, i1 = (i0 + 1) % N, t = f - Math.floor(f), q0 = b.p[i0], q1 = b.p[i1];
     const rb = (1 - t) * Math.hypot(q0.x - b.cx, q0.y - b.cy) + t * Math.hypot(q1.x - b.cx, q1.y - b.cy);
     if (d >= rb) continue;
-    const pen = rb - d, nx = dx / d, ny = dy / d;
+    const pen = Math.min(1.5, rb - d), nx = dx / d, ny = dy / d; // aos poucos: contorno muito amassado da outra não arremessa longe
     p.x += nx * pen * wa; p.y += ny * pen * wa;
     q0.x -= nx * pen * wb * (1 - t); q0.y -= ny * pen * wb * (1 - t);
     q1.x -= nx * pen * wb * t; q1.y -= ny * pen * wb * t;
@@ -64,9 +64,15 @@ function empurra(a, b) {
 // balão de água: a área fica igual (pressão empurra a borda para fora/dentro) e os gomos da borda ficam do mesmo tamanho
 function balao(b) {
   const P = b.p;
+  let A1 = 0; for (let i = 0; i < N; i++) { const a = P[i], c = P[(i + 1) % N]; A1 += a.x * c.y - c.x * a.y; }
+  if (A1 / 2 < Math.PI * b.rr * b.rr * AREA0 * .3) { // espremida demais (ou virou do avesso): refaz redonda e menor no mesmo lugar, com a mesma velocidade
+    const [vx, vy] = vel(b);
+    U.forEach(([ux, uy], i) => { const p = P[i]; p.x = b.cx + ux * b.rr * .6; p.y = b.cy + uy * b.rr * .6; p.px = p.x - vx; p.py = p.y - vy; });
+    return;
+  }
   for (let i = 0; i < N; i++) { // gomos
     const a = P[i], c = P[(i + 1) % N], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
-    const f = (d - 2 * b.rr * Math.sin(Math.PI / N)) / d * .15;
+    const f = (d - 2 * b.rr * Math.sin(Math.PI / N)) / d * .08;
     a.x += dx * f; a.y += dy * f; c.x -= dx * f; c.y -= dy * f;
   }
   let A = 0, per = 0;
@@ -79,11 +85,11 @@ function balao(b) {
   }
   for (let i = 0; i < N; i++) { P[i].x += nx[i] * falta; P[i].y += ny[i] * falta; }
 }
-function paredes(b) { // o chão segura (atrito)
+function paredes(b, atrito = 1) { // escorrega: quase sem atrito (atrito só no fim do passo, 1x)
   for (const p of b.p) {
-    if (p.x < 0) { p.x = 0; p.px = p.x + (p.px - p.x) * .5; } else if (p.x > BW) { p.x = BW; p.px = p.x + (p.px - p.x) * .5; }
+    if (p.x < 0) p.x = 0; else if (p.x > BW) p.x = BW;
     if (p.y < 0) p.y = 0;
-    if (p.y > BH) { p.y = BH; p.px = p.x - (p.x - p.px) * .6; }
+    if (p.y >= BH) { p.y = BH; p.px = p.x - (p.x - p.px) * atrito; }
   }
 }
 // um passo de física; devolve as junções que aconteceram [{k, x, y}]
@@ -93,7 +99,7 @@ function passo(W, dt) {
     b.age += dt; if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 4);
     b.rr = Math.min(b.r, b.rr + b.r * dt * 2.5); // a que acabou de juntar cresce em ~0,3 s
     for (const p of b.p) {
-      let vx = (p.x - p.px) * .996, vy = (p.y - p.py) * .996 + G * dt * dt;
+      let vx = (p.x - p.px) * .998, vy = (p.y - p.py) * .998 + G * dt * dt;
       const v = Math.hypot(vx, vy); if (v > 2.2) { vx *= 2.2 / v; vy *= 2.2 / v; } // teto de velocidade: nada sai voando
       p.px = p.x; p.py = p.y; p.x += vx; p.y += vy;
     }
@@ -113,7 +119,7 @@ function passo(W, dt) {
       const core = R * .6;
       if (d < core) {
         const nx = d > 1e-6 ? dx / d : 0, ny = d > 1e-6 ? dy / d : 1, pen = Math.min(.8, core - d), // aos poucos: espremida no meio de duas não espirra longe
-          ma = a.r * a.r, mb = b.r * b.r;
+          ma = a.r, mb = b.r;
         const sa = pen * mb / (ma + mb), sb = pen * ma / (ma + mb);
         for (const p of a.p) { p.x -= nx * sa; p.y -= ny * sa; }
         for (const p of b.p) { p.x += nx * sb; p.y += ny * sb; }
@@ -124,7 +130,7 @@ function passo(W, dt) {
     }
     for (const b of L) paredes(b);
   }
-  for (const b of L) center(b);
+  for (const b of L) { paredes(b, .985); center(b); }
   return junta(W, toque);
 }
 // duas iguais encostadas viram uma do dobro, onde se encontraram
